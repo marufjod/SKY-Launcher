@@ -103,13 +103,20 @@ jobs:
           cat > release-notes.md << EOF
           # SKY LAUNCHER ${DISPLAY_VER}
 
-          - **Discord Playing Logo fixed** (uses verified public HTTPS PNG logo URL by default, editable via PHP Admin)
-          - **100% Web-Controlled Admin Panel** — all in-app Admin Panel & Discord RPC on/off controls removed; manage everything from your PHP website (\`web_admin/\`)
-          - **YouTube Music / YouTube Player** (plus optional SoundCloud & Local My Music) with persistent background playback
-          - **Dynamic Skins & Clients** — add/remove/hide skins and clients directly from the PHP Admin Panel (default Fast Client removed)
-          - **Custom Loading Animation** — change splash style, colors, text, image, or MP4 video from the PHP Admin Panel
-          - **Pinned Multiplayer Servers** — pin servers from PHP Admin to always appear #1 on top of every player's server list
-          - Sky Cyan theme accent: \`#15dbed\` · Discord App ID: \`1587471556597121157\`
+          Play **Minecraft: Java Edition** on Android with a clean Sky Cyan (\`#15dbed\`) interface.
+
+          ## What's Inside
+          - **Microsoft & Offline Accounts** with custom skins and capes
+          - **Themes & HD Wallpapers** with smooth animations
+          - **YouTube Music, YouTube, SoundCloud & Local Music** player
+          - **Multiplayer Server List** with live ping and quick join
+          - **Discord Rich Presence** showing **Playing SKY LAUNCHER**
+          - **One-Tap Client Installs** & built-in update checker
+
+          ## How to Install
+          1. Download **\`SKY-LAUNCHER-${VERSION}.apk\`** below (recommended).
+          2. Install it on your Android device and allow *"Install from this source"* if prompted.
+          3. Open the app, sign in, pick a version, and tap **Play**!
 
           ## Downloads
           - **\`SKY-LAUNCHER-${VERSION}.apk\`** — Recommended (includes Java 8 runtime)

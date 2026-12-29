@@ -315,10 +315,14 @@ object SkyBrandConfig {
     private const val ASSET_FILE = "sky_config.json"
     private const val PREFS_NAME = "sky_remote_config"
     private const val KEY_REMOTE_JSON = "remote_json"
+    private const val KEY_REMOTE_URL = "remote_url_override"
+    private const val KEY_BUNDLED_URL_SNAPSHOT = "bundled_url_snapshot"
     private const val KEY_LAST_SYNC_AT = "last_sync_at"
     private const val KEY_LAST_SYNCED_ACCENT = "last_synced_accent"
     private const val KEY_LOADING_MEDIA_URL = "loading_media_url"
     private const val KEY_LOADING_MEDIA_FILE = "loading_media_file"
+    private const val FALLBACK_POINTER_URL =
+        "https://raw.githubusercontent.com/marufjod/SKY-Launcher/main/app_pojavlauncher/src/main/assets/sky_config.json"
     private const val CACHE_DIR_NAME = "sky_cache"
     private const val AUTO_SYNC_INTERVAL_MS = 45L * 1000L
     private const val MAX_REMOTE_BYTES = 256 * 1024
@@ -356,10 +360,20 @@ object SkyBrandConfig {
             prefs.getString(KEY_REMOTE_JSON, null)?.let { raw ->
                 runCatching { merged = mergeJson(merged, JSONObject(raw)) }
             }
-            // Always honor the bundled remoteConfigUrl if set so APK updates switch cleanly to the PHP API.
-            if (baseConfig.remoteConfigUrl.isNotBlank()) {
-                merged = merged.copy(remoteConfigUrl = baseConfig.remoteConfigUrl)
+            val prevBundledUrl = prefs.getString(KEY_BUNDLED_URL_SNAPSHOT, null).orEmpty()
+            val savedOverrideUrl = prefs.getString(KEY_REMOTE_URL, null).orEmpty().trim()
+            val effectiveUrl = when {
+                baseConfig.remoteConfigUrl.isNotBlank() && baseConfig.remoteConfigUrl != prevBundledUrl -> {
+                    prefs.edit()
+                        .putString(KEY_BUNDLED_URL_SNAPSHOT, baseConfig.remoteConfigUrl)
+                        .putString(KEY_REMOTE_URL, baseConfig.remoteConfigUrl)
+                        .apply()
+                    baseConfig.remoteConfigUrl
+                }
+                isSafeHttpUrl(savedOverrideUrl) -> savedOverrideUrl
+                else -> baseConfig.remoteConfigUrl
             }
+            merged = merged.copy(remoteConfigUrl = effectiveUrl)
             applyInMemory(merged)
             initialized = true
         }
@@ -476,6 +490,7 @@ object SkyBrandConfig {
     fun syncRemoteConfig(
         context: Context,
         urlOverride: String? = null,
+        allowFallback: Boolean = true,
         onComplete: ((Boolean, String) -> Unit)? = null
     ) {
         val app = context.applicationContext
@@ -523,10 +538,15 @@ object SkyBrandConfig {
                     val prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                     val prevSyncedAccent = prefs.getString(KEY_LAST_SYNCED_ACCENT, null)
                     val hasRemoteAccent = json.has("primaryAccentHex") && !json.isNull("primaryAccentHex")
-                    val merged = mergeJson(baseConfig, json).copy(remoteConfigUrl = targetUrl)
+                    val advertisedUrl = json.optString("remoteConfigUrl").trim()
+                    val nextRemoteUrl = if (isSafeHttpUrl(advertisedUrl) &&
+                        advertisedUrl.startsWith("https://", ignoreCase = true)
+                    ) advertisedUrl else targetUrl
+                    val merged = mergeJson(baseConfig, json).copy(remoteConfigUrl = nextRemoteUrl)
 
                     val editor = prefs.edit()
                         .putString(KEY_REMOTE_JSON, json.toString())
+                        .putString(KEY_REMOTE_URL, nextRemoteUrl)
                         .putLong(KEY_LAST_SYNC_AT, System.currentTimeMillis())
                     val shouldApplyAccent = hasRemoteAccent &&
                         !merged.primaryAccentHex.equals(prevSyncedAccent, ignoreCase = true)
@@ -557,8 +577,38 @@ object SkyBrandConfig {
                     val msg = "Sync failed: ${err.message ?: "network error"}"
                     Log.w(TAG, msg)
                     lastRemoteSyncStatus = msg
+                    if (allowFallback) {
+                        tryFallbackPointer(app, targetUrl)
+                    }
                     onComplete?.invoke(false, msg)
                 }
+            }
+        }
+    }
+
+    private fun tryFallbackPointer(app: Context, failedUrl: String) {
+        ioExecutor.execute {
+            val nextUrl = runCatching {
+                val sep = if (FALLBACK_POINTER_URL.contains('?')) '&' else '?'
+                val conn = (URL("$FALLBACK_POINTER_URL${sep}_sky_t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 6_000
+                    readTimeout = 6_000
+                    useCaches = false
+                    setRequestProperty("Accept", "application/json")
+                }
+                try {
+                    if (conn.responseCode != 200) return@runCatching ""
+                    val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    JSONObject(body).optString("remoteConfigUrl").trim()
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrDefault("")
+            if (nextUrl.startsWith("https://", ignoreCase = true) && !nextUrl.equals(failedUrl, ignoreCase = true)) {
+                app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                    .putString(KEY_REMOTE_URL, nextUrl)
+                    .apply()
+                syncRemoteConfig(app, urlOverride = nextUrl, allowFallback = false)
             }
         }
     }

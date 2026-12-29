@@ -12,6 +12,7 @@ app_pojavlauncher/.cxx/
 /app_pojavlauncher/libs/ltw-release.aar
 site-preview/
 apk/
+web_admin/
 
 # Python tooling scratch, never an artifact of the asset generator.
 __pycache__/

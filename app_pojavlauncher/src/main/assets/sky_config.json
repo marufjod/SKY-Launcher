@@ -12,7 +12,7 @@
   "primaryAccentHex": "#15dbed",
   "secondaryAccentHex": "#7DEEFF",
   "onAccentHex": "#031F24",
-  "websiteUrl": "",
+  "websiteUrl": "https://skylauncher.bond",
   "discordInviteUrl": "",
   "githubRepo": "marufjod/SKY-Launcher",
   "modpacksCatalogUrl": "",
@@ -52,5 +52,5 @@
   "wallpapers": [],
   "clients": [],
   "pinnedServers": [],
-  "remoteConfigUrl": ""
+  "remoteConfigUrl": "https://skylauncher.bond/api.php"
 }

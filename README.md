@@ -1,27 +1,45 @@
 # SKY LAUNCHER
 
 <p align="center">
-  <img src="app-logo.jpg" alt="SKY LAUNCHER logo" width="180" />
+  <img src="app-logo.jpg" alt="SKY LAUNCHER" width="180" />
 </p>
 
 <p align="center">
-  <strong>SKY LAUNCHER — Minecraft: Java Edition on Android</strong><br />
-  Accent Theme: <code>#15dbed</code> · Package ID: <code>com.skylauncher.app</code> · Discord App ID: <code>1587471556597121157</code>
+  <strong>Play Minecraft: Java Edition on Android</strong><br />
+  Official Website: <a href="https://skylauncher.bond">skylauncher.bond</a> ·
+  <a href="https://github.com/marufjod/SKY-Launcher/releases/latest"><strong>Download Latest APK</strong></a>
 </p>
 
-## Highlights
-- Full **SKY LAUNCHER** rebranding (app label, icons, animated splash screen, UI strings, notifications, Discord RPC).
-- Custom **`#15dbed` Sky Cyan** color palette across Compose UI buttons, tabs, switches, borders, glows, and legacy XML controls.
-- **Discord Rich Presence** configured for App ID `1587471556597121157` (shows **Playing SKY LAUNCHER** both in the launcher and in-game by default, toggleable in the Admin Panel).
-- **In-App Admin Control Panel** (PIN protected, default PIN: `2026`) + **Remote JSON Config Sync** (`sky_config.json`) so you can change launcher name, colors, Discord settings, links, banners, and update repo anytime — without rebuilding the APK.
-- Ready-to-run GitHub Actions workflow: `.github/workflows/sky-launcher-build.yml`.
+---
 
-See [ADMIN_GUIDE.md](ADMIN_GUIDE.md) for step-by-step instructions.
+## How to Install & Play
 
-## Open-source Licenses & Attribution
-SKY LAUNCHER is a customized fork based on open-source Minecraft Java Android launcher projects:
+1. **Download the APK** from the [Latest Release](https://github.com/marufjod/SKY-Launcher/releases/latest):
+   - **`SKY-LAUNCHER-1.0.0.apk`** — Recommended (includes Java 8 runtime)
+   - **`SKY-LAUNCHER-1.0.0-noruntime.apk`** — Smaller download (without bundled runtime)
+2. **Install the APK** on your Android phone (allow *"Install from this source"* if Android asks).
+3. **Open SKY LAUNCHER**, sign in with your **Microsoft** account (or create an **Offline** profile), pick a Minecraft version, and tap **Play**!
+
+## Features for Players
+
+- **Minecraft: Java Edition on Mobile** — Play vanilla or modded instances with smooth touch controls.
+- **Microsoft & Offline Accounts** — Switch easily between accounts with custom **Skins & Capes**.
+- **Themes & Wallpapers** — Sky Cyan (`#15dbed`) theme with HD wallpapers and live motion effects.
+- **Built-in Music Player** — Listen on **YouTube Music**, **YouTube**, **SoundCloud**, or your own local **My Music** library while playing.
+- **Multiplayer Server List** — View live ping, player counts, and join your favorite Java servers directly.
+- **Discord Rich Presence** — Shows **Playing SKY LAUNCHER** on your Discord profile.
+- **Clients & Modpacks** — Install ready-to-play client packs with one tap.
+- **Auto Updates** — Check for new launcher updates straight from inside the app.
+
+## Links
+
+- **Website:** https://skylauncher.bond
+- **Latest Download:** https://github.com/marufjod/SKY-Launcher/releases/latest
+
+## Attribution & License
+
+SKY LAUNCHER is built on open-source Minecraft Java Android launcher projects:
 - **PojavLauncher / MojoLauncher** (PojavLauncherTeam and contributors)
 - **Zalith Launcher 2** (MovTery and contributors)
-- **Aerix Launcher** and upstream fork contributors
 
-Please preserve [LICENSE](LICENSE) (LGPL-3.0 / GPL-3.0 component notices) when distributing modified builds.
+Distributed under [LICENSE](LICENSE) (LGPL-3.0 / GPL-3.0).
