@@ -14,29 +14,49 @@ data class SavedServer(val id: String, val name: String, val address: String, va
 object SavedServers {
     private const val PREFS = "aerix_saved_servers"
     private const val MAX_SERVERS = 100
-    fun ensureDefaultForInstance(context: Context, instanceId: String, gameDirectory: File) {
-        val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val initializedKey = defaultInitializedKey(instanceId)
-        if (preferences.getBoolean(initializedKey, false)) return
+    fun isPinnedAddress(address: String): Boolean {
+        val clean = address.trim()
+        if (clean.isEmpty()) return false
+        return net.kdt.pojavlaunch.sky.SkyBrandConfig.current.effectivePinnedServers()
+            .any { it.address.trim().equals(clean, ignoreCase = true) }
+    }
 
-        val cfg = net.kdt.pojavlaunch.sky.SkyBrandConfig.current
-        val serverName = cfg.defaultServerName.trim()
-        val serverAddress = cfg.defaultServerAddress.trim()
-        if (serverAddress.isEmpty() || ServerAddress.parse(serverAddress) == null) return
+    /**
+     * Ensures all admin-pinned servers from [SkyBrandConfig] sit at index 0 (top) of the
+     * instance's `servers.dat` on every load and game launch while keeping user servers below them.
+     */
+    fun syncPinnedServers(context: Context, instanceId: String, gameDirectory: File) {
+        net.kdt.pojavlaunch.sky.SkyBrandConfig.ensureInitialized(context)
+        val pinned = net.kdt.pojavlaunch.sky.SkyBrandConfig.current.effectivePinnedServers()
+            .mapNotNull { server ->
+                val addr = server.address.trim()
+                if (addr.isEmpty() || ServerAddress.parse(addr) == null) null
+                else MinecraftServerDat.Entry(server.name.trim().ifBlank { addr }.take(80), addr)
+            }
+            .distinctBy { it.address.lowercase() }
 
-        val minecraftEntries = MinecraftServerDat.read(gameDirectory)
-        if (minecraftEntries.none { it.address.equals(serverAddress, ignoreCase = true) }) {
-            MinecraftServerDat.write(
-                gameDirectory,
-                minecraftEntries + MinecraftServerDat.Entry(serverName.ifBlank { serverAddress }, serverAddress)
-            )
+        if (pinned.isEmpty()) return
+
+        val pinnedAddresses = pinned.map { it.address.lowercase() }.toSet()
+        val existing = MinecraftServerDat.read(gameDirectory)
+        val remaining = existing.filterNot { it.address.trim().lowercase() in pinnedAddresses }
+        val desired = (pinned + remaining).take(MAX_SERVERS)
+
+        val changed = existing.size != desired.size || existing.indices.any { i ->
+            existing[i].name != desired[i].name || !existing[i].address.equals(desired[i].address, ignoreCase = false)
         }
-        preferences.edit().putBoolean(initializedKey, true).apply()
+        if (changed) {
+            runCatching { MinecraftServerDat.write(gameDirectory, desired) }
+        }
+    }
+
+    fun ensureDefaultForInstance(context: Context, instanceId: String, gameDirectory: File) {
+        syncPinnedServers(context, instanceId, gameDirectory)
     }
 
     /** Load Minecraft's actual server list and attach per-instance banner metadata. */
     fun loadForInstance(context: Context, instanceId: String, gameDirectory: File): List<SavedServer> {
-        ensureDefaultForInstance(context, instanceId, gameDirectory)
+        syncPinnedServers(context, instanceId, gameDirectory)
         val minecraftEntries = MinecraftServerDat.read(gameDirectory)
         val metadata = loadMetadata(context, instanceId).toMutableList()
         return minecraftEntries.map { server ->

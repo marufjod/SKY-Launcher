@@ -376,7 +376,7 @@ object AerixDiscordPresence {
                 // (including during the post-exit grace window), retry with capped backoff.
                 val ctx = appContext
                 if (ctx != null &&
-                    AerixPreferences.discordPresenceEnabled &&
+                    SkyBrandConfig.current.discordEnabled &&
                     readDiskState(ctx)?.owner != "none"
                 ) {
                     // A transient Discord restart must not permanently remove presence from
@@ -446,7 +446,7 @@ object AerixDiscordPresence {
             finishPendingClearCallbacks()
         } else {
             appContext?.let { app ->
-                if (AerixPreferences.discordPresenceEnabled && readDiskState(app)?.owner != "none") {
+                if (SkyBrandConfig.current.discordEnabled && readDiskState(app)?.owner != "none") {
                     scheduleReconnect(app)
                 }
             }
@@ -454,7 +454,7 @@ object AerixDiscordPresence {
     }
 
     private fun switchConnectionIfNeededOrSend() {
-        if (!AerixPreferences.discordPresenceEnabled) return
+        if (!SkyBrandConfig.current.discordEnabled) return
         val desiredId = resolveDesiredAppId() ?: return
         val ctx = appContext ?: return
         if (readDiskState(ctx)?.owner == "none") return
@@ -587,7 +587,7 @@ object AerixDiscordPresence {
         // If `:game` already took ownership, do not schedule an exit from `:launcher`.
         if (disk?.owner == "game") return
         val nowElapsed = SystemClock.elapsedRealtime().coerceAtLeast(1L)
-        if (!AerixPreferences.discordPresenceEnabled) {
+        if (!SkyBrandConfig.current.discordEnabled) {
             writeDiskState(
                 app,
                 PresenceDiskState(
@@ -994,7 +994,7 @@ object AerixDiscordPresence {
             )
         )
 
-        if (!AerixPreferences.discordPresenceEnabled) return
+        if (!SkyBrandConfig.current.discordEnabled) return
         main.post { switchConnectionIfNeededOrSend() }
     }
 
@@ -1009,7 +1009,7 @@ object AerixDiscordPresence {
         AerixPreferences.init(app)
         val disk = readDiskState(app)
         if (delayMs > 0L) {
-            if (disk?.owner == "game" && disk.exitedAtElapsedMs > 0L && AerixPreferences.discordPresenceEnabled) {
+            if (disk?.owner == "game" && disk.exitedAtElapsedMs > 0L && SkyBrandConfig.current.discordEnabled) {
                 scheduleGraceClear(app, expectedOwner = "game", delayMs = delayMs)
             } else if (disk?.owner == "none") {
                 clearAndDetach(app, onlyIfExited = true)
@@ -1053,7 +1053,7 @@ object AerixDiscordPresence {
         reconnectAttempts = (reconnectAttempts + 1).coerceAtMost(6)
         val runnable = Runnable {
             reconnectRunnable = null
-            if (!AerixPreferences.discordPresenceEnabled) return@Runnable
+            if (!SkyBrandConfig.current.discordEnabled) return@Runnable
             if (clearOnlyMode) return@Runnable
             if (readDiskState(app)?.owner == "none") return@Runnable
             attach(app)
@@ -1111,7 +1111,7 @@ object AerixDiscordPresence {
     fun attach(context: Context?) {
         if (context == null) return
         appContext = context.applicationContext
-        if (!AerixPreferences.discordPresenceEnabled) return
+        if (!SkyBrandConfig.current.discordEnabled) return
         if (resolveDesiredAppId() == null) return
         clearOnlyMode = false
         pendingClearAppId = 0L
@@ -1238,7 +1238,8 @@ object AerixDiscordPresence {
         rejectedAppIds.clear()
         supportsExtendedFields = true
         lastSentSignature = null
-        if (!AerixPreferences.discordPresenceEnabled) {
+        SkyBrandConfig.ensureInitialized(app)
+        if (!SkyBrandConfig.current.discordEnabled) {
             clearAndDetach(app)
             return
         }
@@ -1471,18 +1472,16 @@ object AerixDiscordPresence {
         if (appContext?.let { readDiskState(it)?.owner } == "none") return
 
         val cfg = SkyBrandConfig.current
+        if (!cfg.discordEnabled) {
+            clear()
+            return
+        }
         val launcherName = cfg.launcherName.ifBlank { "SKY LAUNCHER" }
         val usingGamePresence = inGameMode || (connectedAppId == OFFICIAL_MINECRAFT_APPLICATION_ID)
         val useOfficialMinecraftName = usingGamePresence && !cfg.discordUseCustomIdInGame
-        val selectedModpackName = activeModpackName
-        val usingFastClient = selectedModpackName?.equals("Fast Client", ignoreCase = true) == true
-        val gameCardName = if (useOfficialMinecraftName) {
-            if (usingFastClient) "Fast Client" else "Minecraft"
-        } else {
-            launcherName
-        }
+        val gameCardName = if (useOfficialMinecraftName) "Minecraft" else launcherName
         val cardName = if (usingGamePresence) gameCardName else launcherName
-        val clickable = AerixPreferences.discordClickableLinks && cfg.discordClickableLinks
+        val clickable = cfg.discordClickableLinks
         val statusDisplayType = 0
         val effectiveDetails = if (usingGamePresence && !details.contains(launcherName, ignoreCase = true)) {
             "$details · via $launcherName"

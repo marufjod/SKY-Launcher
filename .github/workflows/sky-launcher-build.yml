@@ -24,7 +24,9 @@ jobs:
         id: ver
         run: |
           VERSION="$(grep '^versionName=' version.properties | cut -d'=' -f2 | tr -d '\r\n ')"
+          DISPLAY_VER="$(echo "$VERSION" | sed 's/\.0$//')"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "display=$DISPLAY_VER" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 21
@@ -33,7 +35,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      # Pin known-good LTW AAR compatible with launcher 1.0.11.
+      # Pin known-good LTW AAR compatible with launcher 1.0.0.
       - name: Get LTW
         uses: dawidd6/action-download-artifact@v6
         with:
@@ -93,17 +95,21 @@ jobs:
         env:
           TAG: ${{ steps.ver.outputs.tag }}
           VERSION: ${{ steps.ver.outputs.version }}
+          DISPLAY_VER: ${{ steps.ver.outputs.display }}
         run: |
           set -euo pipefail
           FULL_APK="out/SKY-LAUNCHER-${VERSION}.apk"
           NORUNTIME_APK="out/SKY-LAUNCHER-${VERSION}-noruntime.apk"
           cat > release-notes.md << EOF
-          # SKY LAUNCHER ${VERSION}
+          # SKY LAUNCHER ${DISPLAY_VER}
 
-          - Full **SKY LAUNCHER** rebranding (modules, drawables, strings, icons, splash screen)
-          - Sky Cyan theme accent: \`#15dbed\`
-          - Discord Rich Presence App ID: \`1587471556597121157\`
-          - Built-in **Admin Panel** (Settings → About → Admin Panel, default PIN: \`2026\`) + Remote Config JSON sync
+          - **Discord Playing Logo fixed** (uses verified public HTTPS PNG logo URL by default, editable via PHP Admin)
+          - **100% Web-Controlled Admin Panel** — all in-app Admin Panel & Discord RPC on/off controls removed; manage everything from your PHP website (\`web_admin/\`)
+          - **YouTube Music / YouTube Player** (plus optional SoundCloud & Local My Music) with persistent background playback
+          - **Dynamic Skins & Clients** — add/remove/hide skins and clients directly from the PHP Admin Panel (default Fast Client removed)
+          - **Custom Loading Animation** — change splash style, colors, text, image, or MP4 video from the PHP Admin Panel
+          - **Pinned Multiplayer Servers** — pin servers from PHP Admin to always appear #1 on top of every player's server list
+          - Sky Cyan theme accent: \`#15dbed\` · Discord App ID: \`1587471556597121157\`
 
           ## Downloads
           - **\`SKY-LAUNCHER-${VERSION}.apk\`** — Recommended (includes Java 8 runtime)
@@ -112,10 +118,10 @@ jobs:
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$FULL_APK" "$NORUNTIME_APK" --clobber
-            gh release edit "$TAG" --title "SKY LAUNCHER ${VERSION}" --notes-file release-notes.md --latest
+            gh release edit "$TAG" --title "SKY LAUNCHER ${DISPLAY_VER}" --notes-file release-notes.md --latest
           else
             gh release create "$TAG" "$FULL_APK" "$NORUNTIME_APK" \
-              --title "SKY LAUNCHER ${VERSION}" \
+              --title "SKY LAUNCHER ${DISPLAY_VER}" \
               --notes-file release-notes.md \
               --latest
           fi

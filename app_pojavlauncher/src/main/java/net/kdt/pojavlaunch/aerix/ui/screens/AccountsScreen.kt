@@ -760,38 +760,61 @@ private fun MiraiSkinLibraryPanel(
     currentAccount: AerixAccount?
 ) {
     val accent = AerixThemeManager.currentAccent()
+    val skyCfg = net.kdt.pojavlaunch.sky.SkyBrandConfig.current
     val scope = rememberCoroutineScope()
     val revision = PojavAccountBridge.wardrobeRevision
+    val configRev = net.kdt.pojavlaunch.sky.SkyBrandConfig.configRevision
     var query by remember { mutableStateOf("") }
     var isSearching by remember { mutableStateOf(false) }
     var localPresets by remember { mutableStateOf<List<AerixSkinPreset>>(emptyList()) }
     var searchResults by remember { mutableStateOf<List<MiraiSkinLibraryEntry>?>(null) }
 
-    LaunchedEffect(revision) {
+    LaunchedEffect(revision, configRev) {
         localPresets = withContext(Dispatchers.IO) {
             PojavAccountBridge.loadSavedSkinPresets(activity)
         }
     }
 
-    val displayedEntries = remember(searchResults, localPresets) {
+    val displayedEntries = remember(searchResults, localPresets, skyCfg.skins, skyCfg.hiddenSkinIds) {
         searchResults ?: buildList {
-            val savedPresets = localPresets.filter { it.file != null }
-            val savedNames = savedPresets.map { it.name.trim().lowercase() }.toSet()
-            // Once a catalog skin is in Saved Skins, show its saved entry only rather than
-            // showing the catalog tile and its history copy side by side.
-            addAll(defaultMcSkinEntries.filterNot { it.name.trim().lowercase() in savedNames })
-            savedPresets.forEach { preset ->
-                add(
-                    MiraiSkinLibraryEntry(
-                        id = "local_${preset.id}",
-                        name = preset.name,
-                        modelType = "Classic",
-                        isSlim = false,
-                        avatarUrl = null,
-                        skinUrls = emptyList(),
-                        localPreset = preset
-                    )
+            val adminEntries = skyCfg.skins.map { skin ->
+                MiraiSkinLibraryEntry(
+                    id = "admin_${skin.id}",
+                    name = skin.name,
+                    modelType = if (skin.isSlim) "Slim" else "Classic",
+                    isSlim = skin.isSlim,
+                    avatarUrl = skin.avatarUrl.ifBlank { skin.skinUrl },
+                    skinUrls = listOf(skin.skinUrl)
                 )
+            }
+            val adminNames = adminEntries.map { it.name.trim().lowercase() }.toSet()
+            addAll(adminEntries)
+
+            val savedPresets = localPresets.filter {
+                it.file != null && !skyCfg.isSkinHidden(it.id, it.name)
+            }
+            val savedNames = savedPresets.map { it.name.trim().lowercase() }.toSet()
+            addAll(
+                defaultMcSkinEntries.filterNot { entry ->
+                    skyCfg.isSkinHidden(entry.id, entry.name) ||
+                        entry.name.trim().lowercase() in savedNames ||
+                        entry.name.trim().lowercase() in adminNames
+                }
+            )
+            savedPresets.forEach { preset ->
+                if (preset.name.trim().lowercase() !in adminNames) {
+                    add(
+                        MiraiSkinLibraryEntry(
+                            id = "local_${preset.id}",
+                            name = preset.name,
+                            modelType = "Classic",
+                            isSlim = false,
+                            avatarUrl = null,
+                            skinUrls = emptyList(),
+                            localPreset = preset
+                        )
+                    )
+                }
             }
         }
     }
@@ -1058,8 +1081,12 @@ private fun searchMcSkinsOnline(query: String): List<MiraiSkinLibraryEntry> {
     }
 
     if (results.isEmpty()) {
+        val cfg = net.kdt.pojavlaunch.sky.SkyBrandConfig.current
         results.addAll(
-            defaultMcSkinEntries.filter { it.name.contains(cleanQuery, ignoreCase = true) }
+            defaultMcSkinEntries.filter {
+                !cfg.isSkinHidden(it.id, it.name) &&
+                    it.name.contains(cleanQuery, ignoreCase = true)
+            }
         )
     }
     return results

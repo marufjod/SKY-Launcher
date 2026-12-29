@@ -194,7 +194,7 @@ object AerixModpackCatalog {
     private suspend fun fetch(): List<AerixModpack> = withContext(Dispatchers.IO) {
         val urls = CATALOG_URLS
         if (urls.isEmpty()) {
-            throw IllegalStateException("No modpack catalogue URL is configured yet. Set it in Admin Panel or sky_config.json.")
+            throw IllegalStateException("No modpack catalogue URL is configured yet.")
         }
         var lastFailure: String? = null
         for (url in urls) {

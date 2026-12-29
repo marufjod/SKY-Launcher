@@ -106,7 +106,7 @@ object PojavNavigator {
         if (net.kdt.pojavlaunch.sky.SkyBrandConfig.isSafeHttpUrl(url)) {
             openUrl(activity, url)
         } else {
-            Toast.makeText(activity, "Set Website URL in Admin Panel or sky_config.json", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "Website URL is not configured yet", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -118,7 +118,7 @@ object PojavNavigator {
         if (net.kdt.pojavlaunch.sky.SkyBrandConfig.isSafeHttpUrl(url)) {
             openUrl(activity, url)
         } else {
-            Toast.makeText(activity, "Set Discord Invite URL in Admin Panel or sky_config.json", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "Discord Invite URL is not configured yet", Toast.LENGTH_SHORT).show()
         }
     }
 

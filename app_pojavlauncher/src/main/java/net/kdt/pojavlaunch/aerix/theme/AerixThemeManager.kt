@@ -44,7 +44,8 @@ data class AerixWallpaperPreset(
     val biome: String,
     val assetPath: String,
     val themeName: String,
-    val accentColor: Color
+    val accentColor: Color,
+    val remoteUrl: String = ""
 )
 
 object AerixThemeManager {
@@ -92,6 +93,28 @@ object AerixThemeManager {
 
     val selectedWallpaperId: String
         get() = AerixPreferences.selectedWallpaper
+
+    /** Remote admin-added wallpapers first, followed by non-hidden built-in presets. */
+    fun visibleWallpapers(): List<AerixWallpaperPreset> {
+        val cfg = net.kdt.pojavlaunch.sky.SkyBrandConfig.current
+        val remote = cfg.wallpapers.map { wp ->
+            val accent = net.kdt.pojavlaunch.sky.SkyBrandConfig.parseHexColor(
+                wp.accentHex,
+                cfg.primaryAccentColor
+            )
+            AerixWallpaperPreset(
+                id = "remote_${wp.id}",
+                title = wp.title,
+                biome = wp.subtitle.ifBlank { cfg.launcherName },
+                assetPath = "",
+                themeName = "Official",
+                accentColor = accent,
+                remoteUrl = wp.imageUrl
+            )
+        }
+        val builtIn = wallpapers.filterNot { cfg.isWallpaperHidden(it.id) }
+        return remote + builtIn
+    }
 
     fun customWallpaperFile(context: Context): File = File(context.filesDir, CUSTOM_WALLPAPER_FILE)
 

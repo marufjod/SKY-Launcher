@@ -1,7 +1,6 @@
 package net.kdt.pojavlaunch.aerix.ui.screens
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,11 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -40,7 +35,6 @@ import net.kdt.pojavlaunch.aerix.components.SectionLabel
 import net.kdt.pojavlaunch.aerix.theme.AerixSpacing
 import net.kdt.pojavlaunch.aerix.theme.AerixSurface
 import net.kdt.pojavlaunch.aerix.theme.AerixThemeManager
-import net.kdt.pojavlaunch.sky.SkyAdminDialog
 import net.kdt.pojavlaunch.sky.SkyBrandConfig
 
 private const val UI_SOURCE_URL = "https://github.com/ZalithLauncher/ZalithLauncher2"
@@ -50,8 +44,6 @@ private const val LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 @Composable
 fun AboutScreen(activity: FragmentActivity) {
     val cfg = SkyBrandConfig.current
-    var tapCount by remember { mutableIntStateOf(0) }
-    var showAdmin by remember { mutableStateOf(false) }
 
     AerixPage(
         title = stringResource(R.string.aerix_about_title),
@@ -66,14 +58,7 @@ fun AboutScreen(activity: FragmentActivity) {
             GlassPanel(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AerixSpacing.lg),
-                    modifier = Modifier.clickable {
-                        tapCount++
-                        if (tapCount >= 5) {
-                            tapCount = 0
-                            showAdmin = true
-                        }
-                    }
+                    horizontalArrangement = Arrangement.spacedBy(AerixSpacing.lg)
                 ) {
                     Image(painter = painterResource(R.drawable.sky_app_logo), contentDescription = cfg.launcherName, modifier = Modifier.size(72.dp))
                     Column {
@@ -104,16 +89,11 @@ fun AboutScreen(activity: FragmentActivity) {
                     if (SkyBrandConfig.isSafeHttpUrl(cfg.discordInviteUrl)) {
                         AerixGhostButton("Discord", R.drawable.aerix_ic_link, { PojavNavigator.openDiscord(activity) })
                     }
-                    AerixGhostButton("Admin Panel", R.drawable.aerix_ic_settings_filled, { showAdmin = true })
                     AerixGhostButton(stringResource(R.string.aerix_about_ui_source), R.drawable.aerix_ic_style_outlined, { PojavNavigator.openUrl(activity, UI_SOURCE_URL) })
                     AerixGhostButton("GPL-3.0", R.drawable.aerix_ic_copyright_outlined, { PojavNavigator.openUrl(activity, LICENSE_URL) })
                 }
             }
         }
-    }
-
-    if (showAdmin) {
-        SkyAdminDialog(onDismiss = { showAdmin = false })
     }
 }
 

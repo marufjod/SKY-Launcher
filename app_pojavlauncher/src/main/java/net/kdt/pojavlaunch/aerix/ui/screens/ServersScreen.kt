@@ -78,11 +78,12 @@ fun ServersScreen(activity: FragmentActivity) {
     var loadError by remember { mutableStateOf<String?>(null) }
     val selected = PojavInstanceBridge.selected
     val instances = PojavInstanceBridge.instances
+    val configRev = net.kdt.pojavlaunch.sky.SkyBrandConfig.configRevision
     val artworkCatalog = remember(context) {
         runCatching { context.assets.open("server_artwork/catalog.json").bufferedReader().use { ServerArtworkCatalog.load(it) } }.getOrNull()
     }
 
-    LaunchedEffect(selected?.id) {
+    LaunchedEffect(selected?.id, configRev) {
         val instance = selected
         if (instance == null) {
             entries = emptyList()
@@ -329,7 +330,14 @@ private fun ServerCard(entry: SavedServer, result: ServerResult?, accent: Color,
                     else Icon(painterResource(R.drawable.aerix_ic_sports_esports_outlined), null, tint = accent, modifier = Modifier.size(26.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(entry.name, color = AerixSurface.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(entry.name, color = AerixSurface.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (SavedServers.isPinnedAddress(entry.address)) {
+                            Surface(shape = RoundedCornerShape(6.dp), color = accent.copy(alpha = 0.2f)) {
+                                Text("PINNED", color = accent, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                            }
+                        }
+                    }
                     Text(entry.address, color = AerixSurface.textMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val summary = when {
                         result == null -> "Checking server…"
@@ -352,10 +360,14 @@ private fun ServerCard(entry: SavedServer, result: ServerResult?, accent: Color,
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Refresh status") }, onClick = { menu = false; onRefresh() })
                         DropdownMenuItem(text = { Text("Copy address") }, onClick = { menu = false; onCopy() })
-                        DropdownMenuItem(text = { Text("Edit server") }, onClick = { menu = false; onEdit() })
+                        if (!SavedServers.isPinnedAddress(entry.address)) {
+                            DropdownMenuItem(text = { Text("Edit server") }, onClick = { menu = false; onEdit() })
+                        }
                         DropdownMenuItem(text = { Text(if (entry.banner) "Change banner" else "Choose banner") }, onClick = { menu = false; onBanner() })
                         if (entry.banner) DropdownMenuItem(text = { Text("Remove banner") }, onClick = { menu = false; onClearBanner() })
-                        DropdownMenuItem(text = { Text("Remove server") }, onClick = { menu = false; onDelete() })
+                        if (!SavedServers.isPinnedAddress(entry.address)) {
+                            DropdownMenuItem(text = { Text("Remove server") }, onClick = { menu = false; onDelete() })
+                        }
                     }
                 }
             }

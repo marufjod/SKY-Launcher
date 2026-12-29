@@ -135,12 +135,14 @@ fun WallpapersScreen(modifier: Modifier = Modifier) {
     val failedText = stringResource(R.string.aerix_wallpaper_failed)
 
     val selectedId = AerixPreferences.selectedWallpaper
+    val configRev = net.kdt.pojavlaunch.sky.SkyBrandConfig.configRevision
+    val visibleWallpapers = remember(configRev) { AerixThemeManager.visibleWallpapers() }
     // Kept outside the composable: applying a clip switches the theme, which rebuilds this screen,
     // and a rememberSaveable slot could come back initialised to Wallpapers - the page would jump
     // out from under the tap.
     WallpaperSection.initialise(selectedId)
     var showAnimations by remember { mutableStateOf(WallpaperSection.showAnimations) }
-    val selectedPreset = remember(selectedId) { AerixThemeManager.wallpapers.firstOrNull { it.id == selectedId } }
+    val selectedPreset = remember(selectedId, visibleWallpapers) { visibleWallpapers.firstOrNull { it.id == selectedId } }
     val selectedAnimation = remember(selectedId) { AerixAnimations.firstOrNull { it.id == selectedId } }
     val opacitySetting = AerixPreferences.backgroundOpacity
 
@@ -264,7 +266,7 @@ fun WallpapersScreen(modifier: Modifier = Modifier) {
                                 BundledClips.size + AerixHdClips.clips.size + importedClips.size
                             )
                         } else {
-                            stringResource(R.string.aerix_wallpaper_header, AerixThemeManager.wallpapers.size)
+                            stringResource(R.string.aerix_wallpaper_header, visibleWallpapers.size)
                         },
                         color = Color.White,
                         fontSize = 13.sp,
@@ -493,10 +495,10 @@ fun WallpapersScreen(modifier: Modifier = Modifier) {
                 }
             } else {
                 items(
-                    items = AerixThemeManager.wallpapers,
+                    items = visibleWallpapers,
                     key = { it.id }
                 ) { preset ->
-                    val firstGuideWallpaper = preset.id == AerixThemeManager.wallpapers.firstOrNull()?.id
+                    val firstGuideWallpaper = preset.id == visibleWallpapers.firstOrNull()?.id
                     Box(
                         modifier = if (firstGuideWallpaper) {
                             Modifier.guideAnchor(AerixGuideState.WALLPAPER_PICK)
@@ -931,14 +933,20 @@ private fun ClipCard(
 private fun WallpaperPresetCard(preset: AerixWallpaperPreset, isSelected: Boolean, onClick: () -> Unit) {
     val context = LocalContext.current
     // Same thumbnail policy as the Mirai page: decoded from the bundled asset at card size.
-    val thumbnail by produceState<ImageBitmap?>(initialValue = null, preset.assetPath) {
+    val thumbnail by produceState<ImageBitmap?>(initialValue = null, preset.assetPath, preset.remoteUrl) {
         value = withContext(Dispatchers.IO) {
-            runCatching {
-                context.assets.open(preset.assetPath).use { stream ->
-                    BitmapFactory.decodeStream(stream, null, BitmapFactory.Options().apply { inSampleSize = 8 })
-                        ?.asImageBitmap()
-                }
-            }.getOrNull()
+            if (preset.remoteUrl.isNotBlank()) {
+                net.kdt.pojavlaunch.sky.SkyBrandConfig
+                    .loadCachedBitmap(context, preset.remoteUrl, "wp_${preset.id}", 480)
+                    ?.asImageBitmap()
+            } else {
+                runCatching {
+                    context.assets.open(preset.assetPath).use { stream ->
+                        BitmapFactory.decodeStream(stream, null, BitmapFactory.Options().apply { inSampleSize = 8 })
+                            ?.asImageBitmap()
+                    }
+                }.getOrNull()
+            }
         }
     }
 

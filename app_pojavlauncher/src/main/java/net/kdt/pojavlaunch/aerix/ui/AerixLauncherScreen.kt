@@ -168,6 +168,12 @@ fun AerixLauncherScreen(activity: FragmentActivity) {
     LaunchedEffect(Unit) {
         AerixDiscordPresence.attach(activity)
     }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000L)
+            net.kdt.pojavlaunch.sky.SkyBrandConfig.syncIfStale(activity)
+        }
+    }
     LaunchedEffect(section) {
         AerixDiscordPresence.inLauncher(section.name)
         if (section != LauncherSection.MUSICS) showLocalMusic = false

@@ -7,13 +7,22 @@ internal data class LauncherVersion(val major: Int, val minor: Int, val patch: I
     override fun compareTo(other: LauncherVersion): Int = compareValuesBy(this, other, { it.major }, { it.minor }, { it.patch })
     companion object {
         fun parse(value: String): LauncherVersion? {
-            val match = Regex("^v?(\\d+)\\.(\\d+)\\.(\\d+)(?:-noruntime)?$").matchEntire(value) ?: return null
-            val numbers = match.groupValues.drop(1).map { it.toIntOrNull() ?: return null }
-            return LauncherVersion(numbers[0], numbers[1], numbers[2])
+            val cleaned = value.trim().removePrefix("v")
+            val match = Regex("^(\\d+)\\.(\\d+)(?:\\.(\\d+))?(?:-noruntime)?$").matchEntire(cleaned) ?: return null
+            val major = match.groupValues[1].toIntOrNull() ?: return null
+            val minor = match.groupValues[2].toIntOrNull() ?: return null
+            val patch = match.groupValues[3].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 0
+            return LauncherVersion(major, minor, patch)
         }
     }
 }
-internal data class LauncherRelease(val tag: String, val version: LauncherVersion, val notes: String, val asset: LauncherUpdateAsset)
+internal data class LauncherRelease(
+    val tag: String,
+    val version: LauncherVersion,
+    val notes: String,
+    val asset: LauncherUpdateAsset,
+    val fromRemoteConfig: Boolean = false
+)
 internal data class LauncherUpdateAsset(val name: String, val url: String, val size: Long, val sha256: String?) {
     /** "arm64", "arm32" or null, read from the asset name the release gave it. */
     val archLabel: String?

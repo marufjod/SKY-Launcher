@@ -14,14 +14,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -33,7 +28,6 @@ import net.kdt.pojavlaunch.aerix.theme.AerixSpacing
 import net.kdt.pojavlaunch.aerix.theme.AerixSurface
 import net.kdt.pojavlaunch.aerix.theme.AerixThemeManager
 import net.kdt.pojavlaunch.aerix.ui.LauncherSection
-import net.kdt.pojavlaunch.sky.SkyAdminDialog
 import net.kdt.pojavlaunch.sky.SkyBrandConfig
 
 @Composable
@@ -43,7 +37,6 @@ fun SkyHubScreen(
 ) {
     val accent = AerixThemeManager.currentAccent()
     val cfg = SkyBrandConfig.current
-    var showAdmin by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -111,33 +104,20 @@ fun SkyHubScreen(
                 "• Microsoft, offline and external-auth accounts with skin & cape wardrobe.\n\n" +
                 "• Custom #15dbed theme palette, wallpapers, HD clips and local music playlists.\n\n" +
                 "• Custom Discord Rich Presence powered by your own Discord Application ID.\n\n" +
-                "• Built-in Admin Panel & Remote Config JSON so branding, colors, links and announcements can be changed anytime."
+                "• Live remote config powered by your website so skins, clients, loading screen and pinned servers stay up to date."
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (SkyBrandConfig.isSafeHttpUrl(cfg.discordInviteUrl)) {
-                Button(
-                    onClick = { PojavNavigator.openDiscord(activity) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = accent,
-                        contentColor = AerixSurface.onAccent
-                    )
-                ) { Text("Join Discord", fontWeight = FontWeight.Bold) }
-            }
-            OutlinedButton(
-                onClick = { showAdmin = true },
+        if (SkyBrandConfig.isSafeHttpUrl(cfg.discordInviteUrl)) {
+            Button(
+                onClick = { PojavNavigator.openDiscord(activity) },
                 modifier = Modifier.fillMaxWidth(),
-                border = BorderStroke(1.dp, accent.copy(alpha = 0.6f))
-            ) {
-                Text("Open Admin Panel", color = accent, fontWeight = FontWeight.Bold)
-            }
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accent,
+                    contentColor = AerixSurface.onAccent
+                )
+            ) { Text("Join Discord", fontWeight = FontWeight.Bold) }
         }
         Spacer(Modifier.height(AerixSpacing.sm))
-    }
-
-    if (showAdmin) {
-        SkyAdminDialog(onDismiss = { showAdmin = false })
     }
 }
 

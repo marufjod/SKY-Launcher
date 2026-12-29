@@ -128,7 +128,6 @@ import net.kdt.pojavlaunch.aerix.components.DefaultSwitch
 import net.kdt.pojavlaunch.aerix.components.MiraiIntSliderSettingsCard
 import net.kdt.pojavlaunch.aerix.components.MiraiListSettingsCard
 import net.kdt.pojavlaunch.aerix.components.SettingsCardColumn
-import net.kdt.pojavlaunch.aerix.discord.DiscordPresenceSettingsCard
 import net.kdt.pojavlaunch.aerix.components.liquidGlass
 import net.kdt.pojavlaunch.aerix.components.rememberSettingsCardShape
 import net.kdt.pojavlaunch.aerix.theme.AerixFonts
@@ -1044,11 +1043,6 @@ private fun LauncherTabContent(activity: FragmentActivity) {
         contentPadding = PaddingValues(bottom = AerixSpacing.xxl),
         verticalArrangement = Arrangement.spacedBy(AerixSpacing.md)
     ) {
-        // Discord Rich Presence: what your own profile shows while the launcher is open.
-        item {
-            DiscordPresenceSettingsCard()
-        }
-
         // Group 1: Color theme, custom color, festival effects, full screen (Mirai LauncherSettingsScreen)
         item {
             SettingsCardColumn(modifier = Modifier.fillMaxWidth()) {
@@ -1649,8 +1643,6 @@ private fun GamepadTabContent(activity: FragmentActivity) {
 private fun AboutInfoTabContent(activity: FragmentActivity) {
     val accent = AerixThemeManager.currentAccent()
     val cfg = net.kdt.pojavlaunch.sky.SkyBrandConfig.current
-    var logoTapCount by remember { mutableIntStateOf(0) }
-    var showAdminDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -1659,7 +1651,7 @@ private fun AboutInfoTabContent(activity: FragmentActivity) {
         contentPadding = PaddingValues(bottom = AerixSpacing.xxl),
         verticalArrangement = Arrangement.spacedBy(AerixSpacing.md)
     ) {
-        // SKY LAUNCHER project information (dynamic via Admin Panel / remote config).
+        // SKY LAUNCHER project information (dynamic via remote PHP Admin config).
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -1673,14 +1665,7 @@ private fun AboutInfoTabContent(activity: FragmentActivity) {
                         .padding(AerixSpacing.mdPlus),
                     verticalArrangement = Arrangement.spacedBy(AerixSpacing.smPlus)
                 ) {
-                    Box(modifier = Modifier.clickable {
-                        logoTapCount++
-                        if (logoTapCount >= 5) {
-                            logoTapCount = 0
-                            showAdminDialog = true
-                        }
-                    }) {
-                        AboutRowCard(
+                    AboutRowCard(
                             iconRes = R.drawable.ic_aerix_mark,
                             iconTint = Color.Unspecified,
                             title = cfg.launcherName,
@@ -1698,7 +1683,6 @@ private fun AboutInfoTabContent(activity: FragmentActivity) {
                                 }
                             }
                         )
-                    }
 
                     if (cfg.ownerName.isNotBlank()) {
                         AboutRowCard(
@@ -1725,22 +1709,9 @@ private fun AboutInfoTabContent(activity: FragmentActivity) {
                         label = "Check Updates",
                         guideKey = AerixGuideState.UPDATES_CHECK
                     )
-
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = { showAdminDialog = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(999.dp),
-                        border = BorderStroke(1.dp, accent.copy(alpha = 0.65f))
-                    ) {
-                        Text("Admin Panel (PIN Protected)", color = accent, fontWeight = FontWeight.Bold)
-                    }
                 }
             }
         }
-    }
-
-    if (showAdminDialog) {
-        net.kdt.pojavlaunch.sky.SkyAdminDialog(onDismiss = { showAdminDialog = false })
     }
 }
 

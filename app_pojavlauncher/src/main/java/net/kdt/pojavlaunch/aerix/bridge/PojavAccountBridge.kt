@@ -1512,19 +1512,23 @@ object PojavAccountBridge : LoginListener {
      * 3. Any custom .png skin files the user imported or placed in <DIR_GAME_HOME>/skins
      */
     fun loadSavedSkinPresets(context: Context): List<AerixSkinPreset> {
+        net.kdt.pojavlaunch.sky.SkyBrandConfig.ensureInitialized(context)
+        val cfg = net.kdt.pojavlaunch.sky.SkyBrandConfig.current
         val dir = skinsDirectory()
-        seedBuiltInPresetsIfNeeded(dir)
+        seedBuiltInPresetsIfNeeded(dir, cfg)
 
         val result = ArrayList<AerixSkinPreset>()
-        val stevePreview = runCatching {
-            context.assets.open("steve.png").use { stream ->
-                val bmp = BitmapFactory.decodeStream(stream) ?: return@use null
-                val body = renderSkinBodyPreview(bmp).asImageBitmap()
-                bmp.recycle()
-                body
-            }
-        }.getOrNull()
-        result.add(AerixSkinPreset(id = "default", name = "Default", file = null, preview = stevePreview))
+        if (!cfg.isSkinHidden("default", "steve")) {
+            val stevePreview = runCatching {
+                context.assets.open("steve.png").use { stream ->
+                    val bmp = BitmapFactory.decodeStream(stream) ?: return@use null
+                    val body = renderSkinBodyPreview(bmp).asImageBitmap()
+                    bmp.recycle()
+                    body
+                }
+            }.getOrNull()
+            result.add(AerixSkinPreset(id = "default", name = "Default", file = null, preview = stevePreview))
+        }
 
         val presetOrder = listOf(
             "Neon_Blue" to "Neon Blue",
@@ -1540,6 +1544,10 @@ object PojavAccountBridge : LoginListener {
         val seenSkinHashes = HashSet<String>()
         for ((fileStem, label) in presetOrder) {
             val file = File(dir, "$fileStem.png")
+            if (cfg.isSkinHidden(fileStem, label)) {
+                if (file.exists()) runCatching { file.delete() }
+                continue
+            }
             if (file.isFile) {
                 seenFiles.add(file.name.lowercase())
                 seenSkinNames.add(fileStem.lowercase())
@@ -1555,10 +1563,11 @@ object PojavAccountBridge : LoginListener {
 
         for (file in customFiles) {
             val stem = file.nameWithoutExtension
+            val label = stem.replace('_', ' ')
+            if (cfg.isSkinHidden(stem, label)) continue
             if (!seenSkinNames.add(stem.lowercase())) continue
             val hash = skinLibraryHash(file)
             if (hash != null && !seenSkinHashes.add(hash)) continue
-            val label = stem.replace('_', ' ')
             result.add(
                 AerixSkinPreset(
                     id = stem,
@@ -1578,7 +1587,10 @@ object PojavAccountBridge : LoginListener {
         preview
     }.getOrNull()
 
-    private fun seedBuiltInPresetsIfNeeded(dir: File) {
+    private fun seedBuiltInPresetsIfNeeded(
+        dir: File,
+        cfg: net.kdt.pojavlaunch.sky.SkyConfigData = net.kdt.pojavlaunch.sky.SkyBrandConfig.current
+    ) {
         data class Palette(
             val fileStem: String,
             val skinTone: Int,
@@ -1601,6 +1613,10 @@ object PojavAccountBridge : LoginListener {
         )
         for (p in presets) {
             val file = File(dir, "${p.fileStem}.png")
+            if (cfg.isSkinHidden(p.fileStem, p.fileStem.replace('_', ' '))) {
+                if (file.exists()) runCatching { file.delete() }
+                continue
+            }
             if (file.isFile && file.length() > 0) continue
             runCatching {
                 val bmp = generateSkinBitmap(

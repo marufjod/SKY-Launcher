@@ -51,34 +51,51 @@ internal object LauncherUpdater {
         phase = LauncherUpdatePhase.CHECKING; error = ""
         job = scope.launch {
             try {
-                val repo = net.kdt.pojavlaunch.sky.SkyBrandConfig.current.sanitizedGithubRepo
-                require(repo.isNotBlank()) {
-                    "No update repository is set yet. Configure your GitHub repo in Admin Panel or sky_config.json."
-                }
-                val response = open("https://api.github.com/repos/$repo/releases/latest")
-                val result = try {
-                    if (response.responseCode == 404) null else {
-                        require(response.responseCode == 200) { "GitHub returned HTTP ${response.responseCode}. Please try again later." }
-                        val bytes = response.inputStream.use { input ->
-                            val out = java.io.ByteArrayOutputStream()
-                            val buffer = ByteArray(4096)
-                            while (out.size() <= 256 * 1024) {
-                                val count = input.read(buffer)
-                                if (count == -1) break
-                                out.write(buffer, 0, count)
-                            }
-                            out.toByteArray()
-                        }
-                        require(bytes.size <= 256 * 1024) { "Release response is too large" }
-                        LauncherUpdatePolicy.release(
-                            bytes.toString(Charsets.UTF_8),
-                            BuildConfig.FLAVOR == "noruntime",
-                            // The build for this device's own CPU: arm64 where it exists, arm32 on
-                            // the 32-bit phones, the universal APK where neither applies.
-                            LauncherUpdatePolicy.preferredAbi(Build.SUPPORTED_64_BIT_ABIS, Build.SUPPORTED_32_BIT_ABIS)
-                        )
+                val cfg = net.kdt.pojavlaunch.sky.SkyBrandConfig.current
+                val repo = cfg.sanitizedGithubRepo
+                val remoteVersion = LauncherVersion.parse(cfg.latestVersion)
+                val remoteUrl = cfg.updateDownloadUrl.trim()
+                val result: LauncherRelease? = if (
+                    remoteVersion != null &&
+                    remoteUrl.startsWith("https://", ignoreCase = true)
+                ) {
+                    val fileName = remoteUrl.substringBefore('?').substringAfterLast('/')
+                        .takeIf { it.endsWith(".apk", ignoreCase = true) }
+                        ?: "SKY-LAUNCHER-${remoteVersion.major}.${remoteVersion.minor}.${remoteVersion.patch}.apk"
+                    LauncherRelease(
+                        tag = "v${remoteVersion.major}.${remoteVersion.minor}.${remoteVersion.patch}",
+                        version = remoteVersion,
+                        notes = cfg.updateNotes.ifBlank { "New ${cfg.launcherName} update available." },
+                        asset = LauncherUpdateAsset(name = fileName, url = remoteUrl, size = 0L, sha256 = null),
+                        fromRemoteConfig = true
+                    )
+                } else {
+                    require(repo.isNotBlank()) {
+                        "No update source is configured yet."
                     }
-                } finally { response.disconnect(); connection = null }
+                    val response = open("https://api.github.com/repos/$repo/releases/latest")
+                    try {
+                        if (response.responseCode == 404) null else {
+                            require(response.responseCode == 200) { "GitHub returned HTTP ${response.responseCode}. Please try again later." }
+                            val bytes = response.inputStream.use { input ->
+                                val out = java.io.ByteArrayOutputStream()
+                                val buffer = ByteArray(4096)
+                                while (out.size() <= 256 * 1024) {
+                                    val count = input.read(buffer)
+                                    if (count == -1) break
+                                    out.write(buffer, 0, count)
+                                }
+                                out.toByteArray()
+                            }
+                            require(bytes.size <= 256 * 1024) { "Release response is too large" }
+                            LauncherUpdatePolicy.release(
+                                bytes.toString(Charsets.UTF_8),
+                                BuildConfig.FLAVOR == "noruntime",
+                                LauncherUpdatePolicy.preferredAbi(Build.SUPPORTED_64_BIT_ABIS, Build.SUPPORTED_32_BIT_ABIS)
+                            )
+                        }
+                    } finally { response.disconnect(); connection = null }
+                }
                 withContext(Dispatchers.Main) {
                     release = result
                     val installed = LauncherVersion.parse(BuildConfig.VERSION_NAME)
@@ -123,17 +140,49 @@ internal object LauncherUpdater {
                 // Six connections instead of one: a single stream on a phone's link spends most of
                 // its time waiting, which is what made a hundred-megabyte update crawl. The parts
                 // land straight in the file and the checksum is verified once it is whole.
-                val result = FastDownload.download(
-                    url = update.asset.url,
-                    target = target,
-                    expectedSize = update.asset.size,
-                    userAgent = "SKYLauncher/${BuildConfig.VERSION_NAME}",
-                    connections = connections,
-                    onProgress = { bytes -> received = bytes }
-                )
-                withContext(Dispatchers.Main) { received = result.bytes }
-                require(update.asset.sha256 == null || result.sha256 == update.asset.sha256) {
-                    "Update checksum verification failed"
+                if (update.asset.size > 0L) {
+                    val result = FastDownload.download(
+                        url = update.asset.url,
+                        target = target,
+                        expectedSize = update.asset.size,
+                        userAgent = "SKYLauncher/${BuildConfig.VERSION_NAME}",
+                        connections = connections,
+                        onProgress = { bytes -> received = bytes }
+                    )
+                    withContext(Dispatchers.Main) { received = result.bytes }
+                    require(update.asset.sha256 == null || result.sha256 == update.asset.sha256) {
+                        "Update checksum verification failed"
+                    }
+                } else {
+                    val conn = (URL(update.asset.url).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 15_000
+                        readTimeout = 30_000
+                        instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", "SKYLauncher/${BuildConfig.VERSION_NAME}")
+                        connection = this
+                    }
+                    try {
+                        require(conn.responseCode == 200) { "Server returned HTTP ${conn.responseCode}" }
+                        var total = 0L
+                        conn.inputStream.use { input ->
+                            java.io.FileOutputStream(target).use { out ->
+                                val buf = ByteArray(16 * 1024)
+                                while (true) {
+                                    if (!currentCoroutineContext().isActive) throw CancellationException()
+                                    val n = input.read(buf)
+                                    if (n == -1) break
+                                    total += n
+                                    require(total <= LauncherUpdatePolicy.MAX_APK_BYTES) { "Update APK exceeds size limit" }
+                                    out.write(buf, 0, n)
+                                    received = total
+                                }
+                            }
+                        }
+                        require(total > 0L) { "Downloaded APK is empty" }
+                    } finally {
+                        conn.disconnect()
+                        connection = null
+                    }
                 }
                 validate(app, target, update)
                 withContext(Dispatchers.Main) { apk = target; phase = LauncherUpdatePhase.READY }
@@ -323,7 +372,8 @@ internal object LauncherUpdater {
         // update with "version or runtime edition does not match" - so a player on the noruntime
         // edition could never install an update in place, while the tag and the release page both
         // looked right. The suffix is the flavor's, so accept it rather than demand it be absent.
-        require(code > currentCode && LauncherUpdatePolicy.versionMatchesTag(next.versionName, update.tag)) {
+        val versionOk = if (update.fromRemoteConfig) true else LauncherUpdatePolicy.versionMatchesTag(next.versionName, update.tag)
+        require(code > currentCode && versionOk) {
             "APK version or runtime edition does not match a newer release"
         }
         if (Build.VERSION.SDK_INT >= 24) require((next.applicationInfo?.minSdkVersion ?: 23) <= Build.VERSION.SDK_INT) { "This update requires a newer Android version" }

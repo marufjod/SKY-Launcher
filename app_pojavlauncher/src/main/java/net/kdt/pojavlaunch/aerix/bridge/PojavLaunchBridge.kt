@@ -153,10 +153,10 @@ object PojavLaunchBridge {
 
     private fun fireAfterAuth(activity: Activity) {
         try {
-            // Initialize the optional configured default server before Minecraft reads servers.dat.
+            // Sync admin-pinned servers to index 0 before Minecraft reads servers.dat.
             runCatching {
                 Instances.loadSelectedInstance()?.let { instance ->
-                    SavedServers.ensureDefaultForInstance(
+                    SavedServers.syncPinnedServers(
                         activity.applicationContext,
                         instance.instanceId,
                         instance.gameDirectory

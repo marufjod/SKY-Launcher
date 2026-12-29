@@ -55,15 +55,27 @@ private var wallpaperCacheKey: String? = null
 private var wallpaperCacheBitmap: ImageBitmap? = null
 
 private fun decodeWallpaper(context: Context, id: String, softness: Int = 1, maxDecodeDimension: Int = Int.MAX_VALUE): ImageBitmap? {
+    if (id == AerixThemeManager.WALLPAPER_NONE) return null
     val bytes: ByteArray? = when (id) {
-        AerixThemeManager.WALLPAPER_NONE -> null
         AerixThemeManager.WALLPAPER_CUSTOM -> {
             val file = AerixThemeManager.customWallpaperFile(context)
             if (file.exists()) file.readBytes() else null
         }
         else -> {
-            val preset = AerixThemeManager.wallpapers.firstOrNull { it.id == id } ?: AerixThemeManager.wallpapers.first()
-            runCatching { context.assets.open(preset.assetPath).use { it.readBytes() } }.getOrNull()
+            val available = AerixThemeManager.visibleWallpapers()
+            val preset = available.firstOrNull { it.id == id }
+                ?: available.firstOrNull()
+                ?: AerixThemeManager.wallpapers.firstOrNull()
+            if (preset == null) {
+                null
+            } else if (preset.remoteUrl.isNotBlank()) {
+                val maxPx = if (maxDecodeDimension == Int.MAX_VALUE) 1920 else maxDecodeDimension
+                return net.kdt.pojavlaunch.sky.SkyBrandConfig
+                    .loadCachedBitmap(context, preset.remoteUrl, "wp_${preset.id}", maxPx)
+                    ?.asImageBitmap()
+            } else {
+                runCatching { context.assets.open(preset.assetPath).use { it.readBytes() } }.getOrNull()
+            }
         }
     }
     if (bytes == null) return null
@@ -90,6 +102,7 @@ fun AerixBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
     val context = LocalContext.current
     val id = AerixPreferences.selectedWallpaper
     val revision = AerixThemeManager.wallpaperRevision
+    val configRev = net.kdt.pojavlaunch.sky.SkyBrandConfig.configRevision
     val lowEnd = AerixPreferences.lowEndDevice
     val blurDp = if (lowEnd) 0 else AerixPreferences.backgroundBlur
     val maxDecodeDimension = if (lowEnd) 960 else Int.MAX_VALUE
@@ -97,7 +110,7 @@ fun AerixBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
     // meter still does something on every device this launcher supports.
     val renderBlur = blurDp > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val softness = if (blurDp > 0 && !renderBlur) (1 + blurDp / 4).coerceIn(1, 6) else 1
-    val cacheKey = "$id|$revision|$softness|$maxDecodeDimension"
+    val cacheKey = "$id|$revision|$configRev|$softness|$maxDecodeDimension"
     var image by remember(cacheKey) { mutableStateOf(wallpaperCacheBitmap.takeIf { wallpaperCacheKey == cacheKey }) }
     LaunchedEffect(cacheKey) {
         if (animationById(id) != null) return@LaunchedEffect
