@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SKY LAUNCHER cyan glass palette (#15dbed) -->
+<resources>
+    <color name="aerix_canvas">#FF051318</color>
+    <color name="aerix_panel">#9D122833</color>
+    <color name="aerix_panel_raised">#B01A3645</color>
+    <color name="aerix_panel_solid">#FF0A1D26</color>
+    <color name="aerix_panel_raised_solid">#FF142D39</color>
+    <color name="aerix_border">#7815DBED</color>
+    <color name="aerix_border_soft">#4815DBED</color>
+    <color name="aerix_accent">#FF15DBED</color>
+    <color name="aerix_action">#FF15DBED</color>
+    <color name="aerix_on_accent">#FF031F24</color>
+    <color name="aerix_glass_blue">#FF7DEEFF</color>
+    <color name="aerix_glass_violet">#FF9CC5FF</color>
+    <color name="aerix_text_primary">#FFF1F9FB</color>
+    <color name="aerix_text_secondary">#FFA6C3CC</color>
+    <color name="aerix_text_muted">#FF76949F</color>
+    <color name="aerix_success">#FF5CE5B5</color>
+    <color name="aerix_warning">#FFFFC777</color>
+    <color name="aerix_danger">#FFFF7189</color>
+</resources>
