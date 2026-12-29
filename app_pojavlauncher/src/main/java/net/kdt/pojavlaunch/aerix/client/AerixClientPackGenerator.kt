@@ -36,7 +36,7 @@ import kotlin.math.roundToInt
 object AerixClientPackGenerator {
 
     const val PACK_FILE_NAME = "Aerix-Client-Pack.zip"
-    private const val PACK_SCHEMA_REV = "v7_fn_dark_landscape_2026"
+    private const val PACK_SCHEMA_REV = "v7_sky_dark_landscape_2026"
     internal const val CLIENT_BACKGROUND_ASSET = "aerix/client_dark_background.webp"
 
     fun packFormatForVersion(mcVersion: String): Int = ClientVersions.format(mcVersion)

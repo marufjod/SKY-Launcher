@@ -153,7 +153,7 @@ object PojavLaunchBridge {
 
     private fun fireAfterAuth(activity: Activity) {
         try {
-            // Initialize the per-instance RXT server before Minecraft reads servers.dat.
+            // Initialize the optional configured default server before Minecraft reads servers.dat.
             runCatching {
                 Instances.loadSelectedInstance()?.let { instance ->
                     SavedServers.ensureDefaultForInstance(

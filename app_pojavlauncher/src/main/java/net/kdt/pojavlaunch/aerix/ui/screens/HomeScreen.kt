@@ -129,7 +129,6 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.roundToInt
 
-private val FN_HOME_ORANGE = Color(0xFFFF8A18)
 private const val ContentWeight = 7.4f
 private const val ActionMenuWeight = 2.6f
 private val ActionMenuOuterPadding = 12.dp
@@ -315,7 +314,7 @@ private fun SkyHomeDashboard(
                 horizontalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 Image(
-                    painter = painterResource(R.drawable.fn_home_logo),
+                    painter = painterResource(R.drawable.sky_home_logo),
                     contentDescription = cfg.launcherName,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(36.dp)
@@ -359,7 +358,7 @@ private fun SkyHomeDashboard(
                     )
                 }
             }
-            FnHomeHero(
+            SkyHomeHero(
                 selected = selected,
                 instances = instances,
                 accent = accent,
@@ -526,7 +525,7 @@ private fun HomeQuickAction(
 }
 
 @Composable
-private fun FnHomeHero(
+private fun SkyHomeHero(
     selected: AerixInstance?,
     instances: List<AerixInstance>,
     accent: Color,
@@ -687,7 +686,7 @@ private fun HomeCharacterStage(
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Image(
-                painter = painterResource(R.drawable.fn_home_logo),
+                painter = painterResource(R.drawable.sky_home_logo),
                 contentDescription = net.kdt.pojavlaunch.sky.SkyBrandConfig.current.launcherName,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(34.dp)

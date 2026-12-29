@@ -29,7 +29,7 @@ def versionParts = AERIX_VERSION_NAME.split('\\.').collect { it.toInteger() }
 if (versionParts[1] >= 100 || versionParts[2] >= 100) throw new GradleException('Minor/patch must be below 100')
 def AERIX_VERSION_CODE = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
 // Debug testing APKs advance monotonically on every build so installing a new debug APK over an
-// existing file.fnlaunchr.top.debug install never fails with
+// existing com.skylauncher.app.debug install never fails with
 // INSTALL_FAILED_VERSION_DOWNGRADE ("App not installed as package appears to be invalid").
 def AERIX_DEBUG_VERSION_CODE = ((long) (System.currentTimeMillis() / 1000L) - 1700000000L).toInteger()
 
@@ -93,40 +93,31 @@ android {
         // configurable for a builder who holds the upstream key; nothing in Aerix CI references it.
         customRelease {
             // Upstream's key, kept in the tree because its password is NOT: without
-            // POJAV_KEYSTORE_PASSWORD these builds simply go unsigned. Only fnLauncherRelease below is a key
+            // POJAV_KEYSTORE_PASSWORD these builds simply go unsigned. Only skyLauncherRelease below is a key
             // whose password was public, and that is why that one left the repository.
             storeFile file("pojav_release.jks")
             storePassword System.getenv("POJAV_KEYSTORE_PASSWORD")
             keyAlias "android_github_release"
             keyPassword System.getenv("POJAV_KEYSTORE_PASSWORD")
         }
-        // The key the published Aerix builds are signed with. It is NOT in this repository, and it
-        // must never be: a release key that travels with the project is a release key anyone can
-        // use, and whoever holds it can push an update that every installed copy accepts as ours -
-        // same package, same signature, any code inside. The line that used to fall back to a
-        // password written down in this file is what let a public key sign public releases.
-        //
-        // Release CI decodes AERIX_KEYSTORE_P12 into RUNNER_TEMP and exports FN_LAUNCHER_KEYSTORE_FILE and
-        // FN_LAUNCHER_KEYSTORE_PASSWORD (see .github/workflows/release.yml). A local release build without
-        // them goes unsigned instead: assembleRelease still compiles, and that APK is for looking at,
-        // never for publishing. The release workflow refuses to publish an unsigned APK, and refuses
-        // one signed by the retired key, so forgetting the secret is loud rather than implicit.
-        fnLauncherRelease {
-            def keyFile = System.getenv("FN_LAUNCHER_KEYSTORE_FILE")
-            def keyPass = System.getenv("FN_LAUNCHER_KEYSTORE_PASSWORD")
+        // Release CI decodes a PKCS12 keystore into RUNNER_TEMP and exports SKY_LAUNCHER_KEYSTORE_FILE and
+        // SKY_LAUNCHER_KEYSTORE_PASSWORD. A local release build without them goes unsigned instead.
+        skyLauncherRelease {
+            def keyFile = System.getenv("SKY_LAUNCHER_KEYSTORE_FILE")
+            def keyPass = System.getenv("SKY_LAUNCHER_KEYSTORE_PASSWORD")
             if (keyFile != null && keyPass != null && new File(keyFile).isFile()) {
                 storeFile new File(keyFile)
                 storeType "PKCS12"
                 storePassword keyPass
-                keyAlias System.getenv("FN_LAUNCHER_KEYSTORE_ALIAS") ?: "fnlauncher"
+                keyAlias System.getenv("SKY_LAUNCHER_KEYSTORE_ALIAS") ?: "skylauncher"
                 keyPassword keyPass
             } else {
-                logger.warn("fnLauncherRelease: no FN_LAUNCHER_KEYSTORE_FILE - the release APK will be UNSIGNED")
+                logger.warn("skyLauncherRelease: no SKY_LAUNCHER_KEYSTORE_FILE - the release APK will be UNSIGNED")
             }
         }
         googlePlayBuild {
             // Upstream's key, kept in the tree because its password is NOT: without
-            // POJAV_GPLAY_KEYSTORE_PASSWORD these builds simply go unsigned. Only fnLauncherRelease below is a key
+            // POJAV_GPLAY_KEYSTORE_PASSWORD these builds simply go unsigned. Only skyLauncherRelease below is a key
             // whose password was public, and that is why that one left the repository.
             storeFile file("pojav_gplay.jks")
             storePassword System.getenv("POJAV_GPLAY_KEYSTORE_PASSWORD")
@@ -135,7 +126,7 @@ android {
         }
         upload {
             // Upstream's key, kept in the tree because its password is NOT: without
-            // UPLOAD_KEYSTORE_PASSWORD these builds simply go unsigned. Only fnLauncherRelease below is a key
+            // UPLOAD_KEYSTORE_PASSWORD these builds simply go unsigned. Only skyLauncherRelease below is a key
             // whose password was public, and that is why that one left the repository.
             storeFile file("pojav_upload.jks")
             storePassword System.getenv("UPLOAD_KEYSTORE_PASSWORD")
@@ -144,7 +135,7 @@ android {
         }
         publicBuild {
             // Upstream's key, kept in the tree because its password is NOT: without
-            // POJAVPUB_KEYSTORE_PASSWORD these builds simply go unsigned. Only fnLauncherRelease below is a key
+            // POJAVPUB_KEYSTORE_PASSWORD these builds simply go unsigned. Only skyLauncherRelease below is a key
             // whose password was public, and that is why that one left the repository.
             storeFile file("pojav_pub.jks")
             storePassword System.getenv("POJAVPUB_KEYSTORE_PASSWORD")
@@ -256,7 +247,7 @@ android {
             // Don't set to true or java.awt will be a.a or something similar.
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.fnLauncherRelease
+            signingConfig signingConfigs.skyLauncherRelease
             resValue "string", "app_name", "SKY LAUNCHER"
             resValue "string", "app_short_name", "SKY LAUNCHER"
             resValue "string", "aerix_app_label", "SKY LAUNCHER"
@@ -453,10 +444,10 @@ afterEvaluate {
         registrar.setVariant(variant)
 
         registrar.projectJarDependency project(":forge_installer"), "components/forge_installer"
-        // The FN Client's in-game half (capes, live options, ZOOM, Server Boost) ships as an asset and is
-        // copied into every managed instance by the FN client bridge before the game starts.
-        registrar.projectJarDependency project(":fn_client_mod"), "components/aerix_client_mod"
-        registrar.projectJarDependency project(":fn_flashback_compat"), "components/aerix_flashback_compat"
+        // The SKY Client's in-game half (capes, live options, ZOOM, Server Boost) ships as an asset and is
+        // copied into every managed instance by the SKY client bridge before the game starts.
+        registrar.projectJarDependency project(":sky_client_mod"), "components/aerix_client_mod"
+        registrar.projectJarDependency project(":sky_flashback_compat"), "components/aerix_flashback_compat"
 		if (variant.getName().toLowerCase().contains("full")) {
             registrar.jreRuntimeDependency 8, "components/jre"
         }

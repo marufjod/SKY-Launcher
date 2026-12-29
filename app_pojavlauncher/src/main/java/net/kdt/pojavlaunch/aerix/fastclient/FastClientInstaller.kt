@@ -401,7 +401,7 @@ object FastClientInstaller {
             // Use the SKY Fast Client artwork for the launcher profile, matching the image
             // shown in the Clients picker instead of the upstream jar's logo.
             val fnFastClientIcon = context.resources
-                .openRawResource(net.kdt.pojavlaunch.R.drawable.fn_first_client)
+                .openRawResource(net.kdt.pojavlaunch.R.drawable.sky_first_client)
                 .use { it.readBytes() }
             ModIconCache.writeInstanceIcon(created, fnFastClientIcon)
             InstanceIconProvider.dropIcon(created)

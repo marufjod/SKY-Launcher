@@ -1,4 +1,4 @@
-name: Build SKY LAUNCHER APK
+name: Build & Release SKY LAUNCHER APK
 
 on:
   workflow_dispatch:
@@ -6,18 +6,26 @@ on:
     branches: [ main, master ]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     env:
       CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      - name: Read version
+        id: ver
+        run: |
+          VERSION="$(grep '^versionName=' version.properties | cut -d'=' -f2 | tr -d '\r\n ')"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -25,7 +33,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      # Pin known-good LTW AAR matching FN-Launcher 1.0.11.
+      # Pin known-good LTW AAR compatible with launcher 1.0.11.
       - name: Get LTW
         uses: dawidd6/action-download-artifact@v6
         with:
@@ -63,7 +71,7 @@ jobs:
             tail -80 /tmp/gradle-full.log
             exit 1
           fi
-          cp app_pojavlauncher/build/outputs/apk/full/debug/app_pojavlauncher-full-debug.apk out/SKY-LAUNCHER-full.apk
+          cp app_pojavlauncher/build/outputs/apk/full/debug/app_pojavlauncher-full-debug.apk "out/SKY-LAUNCHER-${{ steps.ver.outputs.version }}.apk"
 
       - name: Build SKY LAUNCHER (No Runtime APK)
         run: |
@@ -73,16 +81,41 @@ jobs:
             tail -80 /tmp/gradle-noruntime.log
             exit 1
           fi
-          cp app_pojavlauncher/build/outputs/apk/noruntime/debug/app_pojavlauncher-noruntime-debug.apk out/SKY-LAUNCHER-noruntime.apk
+          cp app_pojavlauncher/build/outputs/apk/noruntime/debug/app_pojavlauncher-noruntime-debug.apk "out/SKY-LAUNCHER-${{ steps.ver.outputs.version }}-noruntime.apk"
 
-      - name: Upload SKY LAUNCHER (Full APK)
+      - name: Upload Actions Artifacts (backup)
         uses: actions/upload-artifact@v4
         with:
-          name: SKY-LAUNCHER-full-apk
-          path: out/SKY-LAUNCHER-full.apk
+          name: SKY-LAUNCHER-${{ steps.ver.outputs.version }}-apks
+          path: out/*.apk
 
-      - name: Upload SKY LAUNCHER (No Runtime APK)
-        uses: actions/upload-artifact@v4
-        with:
-          name: SKY-LAUNCHER-noruntime-apk
-          path: out/SKY-LAUNCHER-noruntime.apk
+      - name: Publish GitHub Release
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          FULL_APK="out/SKY-LAUNCHER-${VERSION}.apk"
+          NORUNTIME_APK="out/SKY-LAUNCHER-${VERSION}-noruntime.apk"
+          cat > release-notes.md << EOF
+          # SKY LAUNCHER ${VERSION}
+
+          - Full **SKY LAUNCHER** rebranding (modules, drawables, strings, icons, splash screen)
+          - Sky Cyan theme accent: \`#15dbed\`
+          - Discord Rich Presence App ID: \`1587471556597121157\`
+          - Built-in **Admin Panel** (Settings → About → Admin Panel, default PIN: \`2026\`) + Remote Config JSON sync
+
+          ## Downloads
+          - **\`SKY-LAUNCHER-${VERSION}.apk\`** — Recommended (includes Java 8 runtime)
+          - **\`SKY-LAUNCHER-${VERSION}-noruntime.apk\`** — Smaller APK without bundled runtime
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$FULL_APK" "$NORUNTIME_APK" --clobber
+            gh release edit "$TAG" --title "SKY LAUNCHER ${VERSION}" --notes-file release-notes.md --latest
+          else
+            gh release create "$TAG" "$FULL_APK" "$NORUNTIME_APK" \
+              --title "SKY LAUNCHER ${VERSION}" \
+              --notes-file release-notes.md \
+              --latest
+          fi

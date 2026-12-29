@@ -183,7 +183,7 @@ object AerixModpackInstaller {
         }
 
     /**
-     * Installs a local archive through the same Modrinth/CurseForge/FN import path as catalogue packs.
+     * Installs a local archive through the same Modrinth/CurseForge/SKY import path as catalogue packs.
      * The selected version must match the archive manifest; an incompatible version is never guessed.
      */
     suspend fun installLocalArchive(

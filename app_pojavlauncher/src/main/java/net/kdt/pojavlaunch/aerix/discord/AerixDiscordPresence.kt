@@ -86,7 +86,7 @@ object AerixDiscordPresence {
 
     /** Legacy application IDs retained only so stale cards from older installs are recognized cleanly. */
     const val FAST_CLIENT_APPLICATION_ID = 1580986405880987853L
-    const val FN_MINECRAFT_APPLICATION_ID = 1581222128353808449L
+    const val LEGACY_MINECRAFT_APPLICATION_ID = 1581222128353808449L
 
     private const val CLEAR_FLUSH_DELAY_MS = 400L
     private const val CLEAR_BIND_TIMEOUT_MS = 5_500L
@@ -389,7 +389,7 @@ object AerixDiscordPresence {
 
     private fun isGamePresenceApp(id: Long): Boolean =
         id == OFFICIAL_MINECRAFT_APPLICATION_ID ||
-            id == FN_MINECRAFT_APPLICATION_ID || id == FAST_CLIENT_APPLICATION_ID
+            id == LEGACY_MINECRAFT_APPLICATION_ID || id == FAST_CLIENT_APPLICATION_ID
 
     private fun resolveDesiredAppId(): Long? {
         SkyBrandConfig.ensureInitialized(appContext)

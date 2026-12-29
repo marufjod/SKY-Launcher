@@ -804,7 +804,7 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
         val label = if (kind == SocialBackend.CloudTexture.SKIN) "skin" else "cape"
         AlertDialog(
             onDismissRequest = { cloudAction = null },
-            title = { Text(if (uploading) "Publish $label to FN?" else "Apply SKY profile $label?") },
+            title = { Text(if (uploading) "Publish $label to SKY?" else "Apply SKY profile $label?") },
             text = {
                 Text(if (uploading)
                     "Your selected $label will be uploaded to public SKY skin storage and used on your social profile. If game appearance sharing is enabled, compatible players can also see it."
@@ -854,7 +854,7 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
                                         if (previous.isFile) {
                                             val dir = java.io.File(PojavAccountBridge.skinsDirectory(), "cloud-backups")
                                             if (!dir.isDirectory && !dir.mkdirs()) throw java.io.IOException("Cannot create backup directory")
-                                            val backup = java.io.File(dir, "Before_FN_${label}_${java.util.UUID.randomUUID()}.png")
+                                            val backup = java.io.File(dir, "Before_SKY_${label}_${java.util.UUID.randomUUID()}.png")
                                             previous.copyTo(backup, overwrite = false)
                                         }
                                         true
@@ -988,7 +988,7 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
                 Text("Cape", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AerixSurface.textPrimary)
                 Text(
                     if (selectedClient) "SKY Client uses the selected Client cape below. An imported cape is used by other instances."
-                    else "Import a cape for this account, or choose an SKY Client cape below.",
+                    else "Import a cape for this account, or choose a SKY Client cape below.",
                     fontSize = 11.sp, color = AerixSurface.textSecondary
                 )
                 SocialButton("Import cape PNG", filled = false) {
@@ -1005,7 +1005,7 @@ internal fun ProfileCosmeticsPage(activity: FragmentActivity, setupFlow: Boolean
                 Text("SKY Client capes", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AerixSurface.textPrimary)
                 Text("Save or restore your animated Client cape choice separately from the imported cape image.",
                     fontSize = 11.sp, color = AerixSurface.textSecondary)
-                SocialButton("Save Client cape to FN", filled = false,
+                SocialButton("Save Client cape to SKY", filled = false,
                     enabled = SocialBackend.signedIn && gameAccount != null && !cloudBusy) {
                     val owner = SocialBackend.myUserId()
                     if (owner != null) {

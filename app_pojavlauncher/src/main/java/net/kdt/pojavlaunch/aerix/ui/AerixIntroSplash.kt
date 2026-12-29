@@ -94,7 +94,7 @@ class AerixIntroController(
 
         val logoSize = dp(132)
         val logoView = ImageView(activity).apply {
-            setImageResource(R.drawable.fn_app_logo)
+            setImageResource(R.drawable.sky_app_logo)
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
         centerStack.addView(logoView, LinearLayout.LayoutParams(logoSize, logoSize))

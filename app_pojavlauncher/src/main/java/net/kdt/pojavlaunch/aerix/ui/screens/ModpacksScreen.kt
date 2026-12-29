@@ -149,7 +149,7 @@ internal fun ModpacksScreen(navigate: (LauncherSection) -> Unit) {
                         }.getOrNull()
                         val suffix = displayName?.substringAfterLast('.', "zip")?.take(8)
                             ?.replace(Regex("[^A-Za-z0-9]"), "")?.ifBlank { "zip" } ?: "zip"
-                        val target = File(context.cacheDir, "fn_modpack_${System.currentTimeMillis()}.$suffix")
+                        val target = File(context.cacheDir, "sky_modpack_${System.currentTimeMillis()}.$suffix")
                         val input = context.contentResolver.openInputStream(uri)
                             ?: throw java.io.IOException("Android could not open the selected ZIP.")
                         input.use { source -> target.outputStream().use { output -> source.copyTo(output) } }

@@ -128,7 +128,7 @@ object SocialNotificationHelper {
         val contentPi = PendingIntent.getActivity(context, 74011, openIntent, openFlags)
 
         return NotificationCompat.Builder(context, CHANNEL_BG_SYNC)
-            .setSmallIcon(R.drawable.fn_home_logo)
+            .setSmallIcon(R.drawable.sky_home_logo)
             .setContentTitle("SKY LAUNCHER Socials connected")
             .setContentText("Listening for friend & party messages")
             .setContentIntent(contentPi)
@@ -371,7 +371,7 @@ object SocialNotificationHelper {
 
         val latestText = entries.lastOrNull()?.text ?: ""
         val builder = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
-            .setSmallIcon(R.drawable.fn_home_logo)
+            .setSmallIcon(R.drawable.sky_home_logo)
             .setLargeIcon(avatarBmp)
             .setContentTitle(if (!partyTitle.isNullOrBlank()) "$partyTitle · $primarySenderLabel" else primarySenderLabel)
             .setContentText(latestText)

@@ -1702,7 +1702,7 @@ private fun AboutInfoTabContent(activity: FragmentActivity) {
 
                     if (cfg.ownerName.isNotBlank()) {
                         AboutRowCard(
-                            iconRes = R.drawable.fn_developer_owner,
+                            iconRes = R.drawable.sky_developer_owner,
                             iconTint = Color.Unspecified,
                             title = cfg.ownerName,
                             subtitle = cfg.ownerRole.ifBlank { "Developer / Owner" },
@@ -1711,7 +1711,7 @@ private fun AboutInfoTabContent(activity: FragmentActivity) {
                     }
                     if (cfg.coOwnerName.isNotBlank()) {
                         AboutRowCard(
-                            iconRes = R.drawable.fn_idea_coowner,
+                            iconRes = R.drawable.sky_idea_coowner,
                             iconTint = Color.Unspecified,
                             title = cfg.coOwnerName,
                             subtitle = cfg.coOwnerRole.ifBlank { "Co-owner" },

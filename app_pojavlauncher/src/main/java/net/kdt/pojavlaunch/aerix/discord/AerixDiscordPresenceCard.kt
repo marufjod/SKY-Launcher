@@ -226,7 +226,7 @@ private fun DiscordRichPresenceLivePreview(
                 ) {
                     Box(modifier = Modifier.size(62.dp)) {
                         Image(
-                            painter = painterResource(R.drawable.fn_app_logo),
+                            painter = painterResource(R.drawable.sky_app_logo),
                             contentDescription = "${cfg.launcherName} Cover Art",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
@@ -236,7 +236,7 @@ private fun DiscordRichPresenceLivePreview(
                         )
                         if (previewInGame) {
                             Image(
-                                painter = painterResource(R.drawable.fn_app_logo),
+                                painter = painterResource(R.drawable.sky_app_logo),
                                 contentDescription = "${cfg.launcherName} Badge",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier

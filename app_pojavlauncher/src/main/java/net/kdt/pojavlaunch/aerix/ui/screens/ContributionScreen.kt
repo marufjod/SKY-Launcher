@@ -74,7 +74,7 @@ object AerixContribution {
                     title = cfg.ownerRole.ifBlank { "Developer / Owner" },
                     website = cfg.ownerUrl.ifBlank { cfg.websiteUrl },
                     roleColor = primary,
-                    logoRes = R.drawable.fn_developer_owner,
+                    logoRes = R.drawable.sky_developer_owner,
                     duties = listOf(
                         "Owner and maintainer of ${cfg.launcherName}.",
                         "Manages branding, theme, Discord Rich Presence, and launcher updates."
@@ -90,7 +90,7 @@ object AerixContribution {
                         title = cfg.coOwnerRole.ifBlank { "Co-owner" },
                         website = cfg.coOwnerUrl,
                         roleColor = secondary,
-                        logoRes = R.drawable.fn_idea_coowner,
+                        logoRes = R.drawable.sky_idea_coowner,
                         duties = listOf(
                             "Co-owner of ${cfg.launcherName}.",
                             "Helps guide features, design, and community direction."
@@ -142,7 +142,7 @@ fun ContributionScreen(onOpen: (ContributionMember) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.fn_app_logo),
+                        painter = painterResource(R.drawable.sky_app_logo),
                         contentDescription = cfg.launcherName,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
