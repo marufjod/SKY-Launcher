@@ -182,10 +182,9 @@ fun AerixNavigationRail(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_aerix_mark),
+                        net.kdt.pojavlaunch.sky.SkyBrandLogoImage(
+                            fallbackRes = R.drawable.ic_aerix_mark,
                             contentDescription = net.kdt.pojavlaunch.sky.SkyBrandConfig.current.launcherName,
-                            tint = Color.Unspecified,
                             modifier = Modifier.size(if (compactRail) 20.dp else 24.dp)
                         )
                     }

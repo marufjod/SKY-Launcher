@@ -97,6 +97,32 @@ data class SkyPinnedServer(
         .put("pinned", pinned)
 }
 
+@Immutable
+data class SkyWardrobeItem(
+    val id: String,
+    val name: String,
+    val category: String = "dress",
+    val description: String = "",
+    val iconUrl: String = "",
+    val textureUrl: String = "",
+    val crackedOnly: Boolean = false,
+    val comingSoon: Boolean = false,
+    val enabled: Boolean = true,
+    val isSlim: Boolean = false
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("id", id)
+        .put("name", name)
+        .put("category", category)
+        .put("description", description)
+        .put("iconUrl", iconUrl)
+        .put("textureUrl", textureUrl)
+        .put("crackedOnly", crackedOnly)
+        .put("comingSoon", comingSoon)
+        .put("enabled", enabled)
+        .put("isSlim", isSlim)
+}
+
 /**
  * Single source of truth for SKY LAUNCHER configuration, remotely controlled by your PHP website
  * Admin Panel (`web_admin/api.php`).
@@ -121,6 +147,10 @@ data class SkyConfigData(
     val secondaryAccentHex: String = DEFAULT_SECONDARY_HEX,
     val onAccentHex: String = DEFAULT_ON_ACCENT_HEX,
     val websiteUrl: String = "",
+    val appLogoUrl: String = "",
+    val websiteLogoUrl: String = "",
+    val websiteFaviconUrl: String = "",
+    val websiteHeroImageUrl: String = "",
     val discordInviteUrl: String = "",
     val githubRepo: String = "marufjod/SKY-Launcher",
     val modpacksCatalogUrl: String = "",
@@ -160,6 +190,8 @@ data class SkyConfigData(
     val wallpapers: List<SkyRemoteWallpaper> = emptyList(),
     val clients: List<SkyRemoteClient> = emptyList(),
     val pinnedServers: List<SkyPinnedServer> = emptyList(),
+    val wardrobeComingSoon: Boolean = true,
+    val wardrobeItems: List<SkyWardrobeItem> = emptyList(),
     val remoteConfigUrl: String = ""
 ) {
     val primaryAccentColor: Color
@@ -238,6 +270,10 @@ data class SkyConfigData(
         .put("secondaryAccentHex", normalizeHex(secondaryAccentHex, DEFAULT_SECONDARY_HEX))
         .put("onAccentHex", normalizeHex(onAccentHex, DEFAULT_ON_ACCENT_HEX))
         .put("websiteUrl", websiteUrl)
+        .put("appLogoUrl", appLogoUrl)
+        .put("websiteLogoUrl", websiteLogoUrl)
+        .put("websiteFaviconUrl", websiteFaviconUrl)
+        .put("websiteHeroImageUrl", websiteHeroImageUrl)
         .put("discordInviteUrl", discordInviteUrl)
         .put("githubRepo", sanitizedGithubRepo)
         .put("modpacksCatalogUrl", modpacksCatalogUrl)
@@ -277,6 +313,8 @@ data class SkyConfigData(
         .put("wallpapers", JSONArray().apply { wallpapers.forEach { put(it.toJson()) } })
         .put("clients", JSONArray().apply { clients.forEach { put(it.toJson()) } })
         .put("pinnedServers", JSONArray().apply { pinnedServers.forEach { put(it.toJson()) } })
+        .put("wardrobeComingSoon", wardrobeComingSoon)
+        .put("wardrobeItems", JSONArray().apply { wardrobeItems.forEach { put(it.toJson()) } })
         .put("remoteConfigUrl", remoteConfigUrl)
 
     companion object {
@@ -321,6 +359,8 @@ object SkyBrandConfig {
     private const val KEY_LAST_SYNCED_ACCENT = "last_synced_accent"
     private const val KEY_LOADING_MEDIA_URL = "loading_media_url"
     private const val KEY_LOADING_MEDIA_FILE = "loading_media_file"
+    private const val KEY_APP_LOGO_URL = "app_logo_url"
+    private const val KEY_APP_LOGO_FILE = "app_logo_file"
     private const val FALLBACK_POINTER_URL =
         "https://raw.githubusercontent.com/marufjod/SKY-Launcher/main/app_pojavlauncher/src/main/assets/sky_config.json"
     private const val CACHE_DIR_NAME = "sky_cache"
@@ -350,6 +390,12 @@ object SkyBrandConfig {
     var lastRemoteSyncStatus by mutableStateOf("")
         private set
 
+    var cachedAppLogoBitmap by mutableStateOf<Bitmap?>(null)
+        private set
+
+    @Volatile
+    private var cachedAppLogoUrl: String = ""
+
     @JvmStatic
     fun init(context: Context?) {
         val app = context?.applicationContext ?: return
@@ -375,6 +421,7 @@ object SkyBrandConfig {
             }
             merged = merged.copy(remoteConfigUrl = effectiveUrl)
             applyInMemory(merged)
+            preloadCachedAppLogo(app, prefs, merged.appLogoUrl)
             initialized = true
         }
         maybeAutoSyncRemote(app, prefs)
@@ -427,6 +474,113 @@ object SkyBrandConfig {
         val path = prefs.getString(KEY_LOADING_MEDIA_FILE, null) ?: return null
         val file = File(path)
         return file.takeIf { it.isFile && it.length() > 0L }
+    }
+
+    fun cachedAppLogoFile(context: Context): File? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val storedUrl = prefs.getString(KEY_APP_LOGO_URL, null).orEmpty()
+        val desiredUrl = current.appLogoUrl.trim()
+        if (desiredUrl.isEmpty() || storedUrl != desiredUrl) return null
+        val path = prefs.getString(KEY_APP_LOGO_FILE, null) ?: return null
+        val file = File(path)
+        return file.takeIf { it.isFile && it.length() > 0L }
+    }
+
+    @JvmStatic
+    fun loadCachedAppLogoBitmap(context: Context, maxPx: Int = 512): Bitmap? {
+        val desiredUrl = current.appLogoUrl.trim()
+        if (!isSafeHttpUrl(desiredUrl)) return null
+        val mem = cachedAppLogoBitmap
+        if (mem != null && !mem.isRecycled && cachedAppLogoUrl == desiredUrl) return mem
+        val file = cachedAppLogoFile(context) ?: return null
+        return decodeSampledBitmap(file, maxPx)?.also { bmp ->
+            cachedAppLogoUrl = desiredUrl
+            cachedAppLogoBitmap = bmp
+        }
+    }
+
+    private fun preloadCachedAppLogo(app: Context, prefs: SharedPreferences, rawUrl: String) {
+        val url = rawUrl.trim()
+        if (!isSafeHttpUrl(url)) {
+            cachedAppLogoUrl = ""
+            cachedAppLogoBitmap = null
+            return
+        }
+        val storedUrl = prefs.getString(KEY_APP_LOGO_URL, null).orEmpty()
+        val path = prefs.getString(KEY_APP_LOGO_FILE, null)
+        if (storedUrl == url && path != null) {
+            val file = File(path)
+            if (file.isFile && file.length() > 0L) {
+                decodeSampledBitmap(file, 512)?.let { bmp ->
+                    cachedAppLogoUrl = url
+                    cachedAppLogoBitmap = bmp
+                }
+            }
+        }
+    }
+
+    private fun cacheAppLogoIfNeeded(app: Context, prefs: SharedPreferences, rawUrl: String): Bitmap? {
+        val url = rawUrl.trim()
+        val cacheDir = File(app.filesDir, CACHE_DIR_NAME).apply { mkdirs() }
+        val prevUrl = prefs.getString(KEY_APP_LOGO_URL, null).orEmpty()
+        val prevFilePath = prefs.getString(KEY_APP_LOGO_FILE, null)
+
+        if (!isSafeHttpUrl(url)) {
+            prevFilePath?.let { runCatching { File(it).delete() } }
+            prefs.edit().remove(KEY_APP_LOGO_URL).remove(KEY_APP_LOGO_FILE).apply()
+            return null
+        }
+        if (url == prevUrl && prevFilePath != null) {
+            val existing = File(prevFilePath)
+            if (existing.isFile && existing.length() > 0L) {
+                return decodeSampledBitmap(existing, 512)
+            }
+        }
+        val hash = sha256(url).take(12)
+        val target = File(cacheDir, "app_logo_$hash.bin")
+        val tmp = File(cacheDir, "${target.name}.tmp")
+        val ok = runCatching {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 8_000
+                readTimeout = 15_000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "SKYLauncher/Media")
+            }
+            try {
+                if (conn.responseCode != 200) return@runCatching false
+                conn.inputStream.use { input ->
+                    FileOutputStream(tmp).use { out ->
+                        val buf = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n == -1) break
+                            total += n
+                            if (total > MAX_ICON_BYTES) error("App logo exceeds 8 MB")
+                            out.write(buf, 0, n)
+                        }
+                    }
+                }
+                if (tmp.length() <= 0L) return@runCatching false
+                if (target.exists()) target.delete()
+                tmp.renameTo(target)
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrDefault(false)
+        if (ok) {
+            if (prevFilePath != null && prevFilePath != target.absolutePath) {
+                runCatching { File(prevFilePath).delete() }
+            }
+            prefs.edit()
+                .putString(KEY_APP_LOGO_URL, url)
+                .putString(KEY_APP_LOGO_FILE, target.absolutePath)
+                .apply()
+            return decodeSampledBitmap(target, 512)
+        }
+        tmp.delete()
+        Log.w(TAG, "Failed to cache app logo from $url")
+        return null
     }
 
     fun loadCachedBitmap(context: Context, url: String, cacheKey: String, maxPx: Int = 512): Bitmap? {
@@ -556,14 +710,24 @@ object SkyBrandConfig {
                     editor.apply()
 
                     cacheLoadingMediaIfNeeded(app, prefs, merged.loadingMediaUrl)
-                    merged to shouldApplyAccent
+                    val freshLogoBmp = cacheAppLogoIfNeeded(app, prefs, merged.appLogoUrl)
+                    Triple(merged, shouldApplyAccent, freshLogoBmp)
                 } finally {
                     conn.disconnect()
                 }
             }
             mainHandler.post {
                 syncingRemote = false
-                result.onSuccess { (merged, shouldApplyAccent) ->
+                result.onSuccess { (merged, shouldApplyAccent, freshLogoBmp) ->
+                    if (isSafeHttpUrl(merged.appLogoUrl)) {
+                        if (freshLogoBmp != null) {
+                            cachedAppLogoUrl = merged.appLogoUrl.trim()
+                            cachedAppLogoBitmap = freshLogoBmp
+                        }
+                    } else {
+                        cachedAppLogoUrl = ""
+                        cachedAppLogoBitmap = null
+                    }
                     applyInMemory(merged)
                     if (shouldApplyAccent) {
                         AerixPreferences.saveCustomColor(merged.primaryAccentColor.toArgb())
@@ -831,10 +995,46 @@ object SkyBrandConfig {
             }
         } else base.pinnedServers
 
+        val wardrobeList = if (json.has("wardrobeItems") && !json.isNull("wardrobeItems")) {
+            val arr = json.optJSONArray("wardrobeItems") ?: JSONArray()
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val name = o.optString("name").trim()
+                    if (name.isEmpty()) continue
+                    val iconUrl = o.optString("iconUrl").trim().takeIf { isSafeHttpUrl(it) }.orEmpty()
+                    val textureUrl = o.optString("textureUrl").trim().takeIf { isSafeHttpUrl(it) }.orEmpty()
+                    val id = o.optString("id").trim().ifBlank { sha256("$name|$iconUrl|$textureUrl").take(12) }
+                    val category = o.optString("category").trim().lowercase().ifBlank { "dress" }.take(32)
+                    add(
+                        SkyWardrobeItem(
+                            id = id,
+                            name = name.take(64),
+                            category = category,
+                            description = o.optString("description").trim().take(240),
+                            iconUrl = iconUrl,
+                            textureUrl = textureUrl,
+                            crackedOnly = o.optBoolean("crackedOnly", false),
+                            comingSoon = o.optBoolean("comingSoon", false),
+                            enabled = o.optBoolean("enabled", true),
+                            isSlim = o.optBoolean("isSlim", false)
+                        )
+                    )
+                }
+            }
+        } else base.wardrobeItems
+
+        val rawAppLogo = str("appLogoUrl", base.appLogoUrl).trim().takeIf { isSafeHttpUrl(it) }.orEmpty()
+        val rawWebsiteLogo = str("websiteLogoUrl", base.websiteLogoUrl).trim().takeIf { isSafeHttpUrl(it) }.orEmpty()
+        val rawWebsiteFavicon = str("websiteFaviconUrl", base.websiteFaviconUrl).trim().takeIf { isSafeHttpUrl(it) }.orEmpty()
+        val rawWebsiteHero = str("websiteHeroImageUrl", base.websiteHeroImageUrl).trim().takeIf { isSafeHttpUrl(it) }.orEmpty()
+
         val rawLargeImage = str("discordLargeImage", base.discordLargeImage).trim()
-        val resolvedLargeImage = if (rawLargeImage.equals("logo", ignoreCase = true) || rawLargeImage.isEmpty()) {
-            SkyConfigData.DEFAULT_DISCORD_LOGO_URL
-        } else rawLargeImage
+        val resolvedLargeImage = when {
+            rawLargeImage.equals("logo", ignoreCase = true) || rawLargeImage.isEmpty() ->
+                rawAppLogo.ifBlank { SkyConfigData.DEFAULT_DISCORD_LOGO_URL }
+            else -> rawLargeImage
+        }
 
         return base.copy(
             launcherName = str("launcherName", base.launcherName).trim().ifBlank { base.launcherName },
@@ -851,6 +1051,10 @@ object SkyBrandConfig {
             secondaryAccentHex = SkyConfigData.normalizeHex(str("secondaryAccentHex", base.secondaryAccentHex), base.secondaryAccentHex),
             onAccentHex = SkyConfigData.normalizeHex(str("onAccentHex", base.onAccentHex), autoOnAccentHex(accent)),
             websiteUrl = str("websiteUrl", base.websiteUrl).trim(),
+            appLogoUrl = rawAppLogo,
+            websiteLogoUrl = rawWebsiteLogo,
+            websiteFaviconUrl = rawWebsiteFavicon,
+            websiteHeroImageUrl = rawWebsiteHero,
             discordInviteUrl = str("discordInviteUrl", base.discordInviteUrl).trim(),
             githubRepo = str("githubRepo", base.githubRepo).trim(),
             modpacksCatalogUrl = str("modpacksCatalogUrl", base.modpacksCatalogUrl).trim(),
@@ -890,6 +1094,8 @@ object SkyBrandConfig {
             wallpapers = wallpapersList,
             clients = clientsList,
             pinnedServers = serversList,
+            wardrobeComingSoon = bool("wardrobeComingSoon", base.wardrobeComingSoon),
+            wardrobeItems = wardrobeList,
             remoteConfigUrl = str("remoteConfigUrl", base.remoteConfigUrl).trim()
         )
     }

@@ -13,6 +13,13 @@
   "secondaryAccentHex": "#7DEEFF",
   "onAccentHex": "#031F24",
   "websiteUrl": "https://skylauncher.bond",
+  "appLogoUrl": "",
+  "websiteLogoUrl": "",
+  "websiteFaviconUrl": "",
+  "websiteHeroImageUrl": "",
+  "websiteTitle": "",
+  "websiteHeroDesc": "",
+  "websiteFooterText": "",
   "discordInviteUrl": "",
   "githubRepo": "marufjod/SKY-Launcher",
   "modpacksCatalogUrl": "",
@@ -52,5 +59,7 @@
   "wallpapers": [],
   "clients": [],
   "pinnedServers": [],
+  "wardrobeComingSoon": true,
+  "wardrobeItems": [],
   "remoteConfigUrl": "https://skylauncher.bond/api.php"
 }

@@ -1048,8 +1048,8 @@ private fun FamousClientRectangleMenu(
                             )
                         }
                     } else {
-                        Image(
-                            painter = painterResource(R.drawable.ic_aerix_mark),
+                        net.kdt.pojavlaunch.sky.SkyBrandLogoImage(
+                            fallbackRes = R.drawable.ic_aerix_mark,
                             contentDescription = null,
                             modifier = Modifier
                                 .size(24.dp)
@@ -1057,26 +1057,27 @@ private fun FamousClientRectangleMenu(
                         )
                     }
 
+                    val clientBrand = net.kdt.pojavlaunch.sky.SkyBrandConfig.current.clientName.uppercase()
                     Text(
                         text = when (subPage) {
-                            ClientMenuSubPage.GRID -> "SKY CLIENT"
-                            ClientMenuSubPage.CAPES -> "SKY CLIENT  ·  CAPES"
-                            ClientMenuSubPage.CROSSHAIRS -> "SKY CLIENT  ·  CROSSHAIR"
-                            ClientMenuSubPage.PERFORMANCE -> "SKY CLIENT  ·  PERFORMANCE"
-                            ClientMenuSubPage.UTILITY -> "SKY CLIENT  ·  UTILITIES"
-                            ClientMenuSubPage.INFORMATION -> "SKY CLIENT  ·  HUD INFORMATION"
-                            ClientMenuSubPage.WAYPOINTS -> "SKY CLIENT  ·  WAYPOINTS"
-                            ClientMenuSubPage.VISUALS -> "SKY CLIENT  ·  VISUALS"
-                            ClientMenuSubPage.GAME_OPTIONS -> "SKY CLIENT  ·  GAME OPTIONS"
-                            ClientMenuSubPage.CHAT_SHORTCUTS -> "SKY CLIENT  ·  CHAT SHORTCUTS"
-                            ClientMenuSubPage.AIM -> "SKY CLIENT  ·  AIM"
-                            ClientMenuSubPage.PACKS -> "SKY CLIENT  ·  RESOURCE PACKS"
-                            ClientMenuSubPage.KEY_PROFILES -> "SKY CLIENT  ·  KEYBIND PROFILES"
-                            ClientMenuSubPage.TRANSFER -> "SKY CLIENT  ·  IMPORT / EXPORT"
-                            ClientMenuSubPage.GALLERY -> "SKY CLIENT  ·  SCREENSHOTS"
-                            ClientMenuSubPage.WORLD_SHARING -> "SKY CLIENT  ·  WORLD SHARING"
-                            ClientMenuSubPage.SOCIALS -> "SKY CLIENT  ·  CHATS"
-                            ClientMenuSubPage.MUSIC -> "SKY CLIENT  ·  MUSIC"
+                            ClientMenuSubPage.GRID -> clientBrand
+                            ClientMenuSubPage.CAPES -> "$clientBrand  ·  CAPES"
+                            ClientMenuSubPage.CROSSHAIRS -> "$clientBrand  ·  CROSSHAIR"
+                            ClientMenuSubPage.PERFORMANCE -> "$clientBrand  ·  PERFORMANCE"
+                            ClientMenuSubPage.UTILITY -> "$clientBrand  ·  UTILITIES"
+                            ClientMenuSubPage.INFORMATION -> "$clientBrand  ·  HUD INFORMATION"
+                            ClientMenuSubPage.WAYPOINTS -> "$clientBrand  ·  WAYPOINTS"
+                            ClientMenuSubPage.VISUALS -> "$clientBrand  ·  VISUALS"
+                            ClientMenuSubPage.GAME_OPTIONS -> "$clientBrand  ·  GAME OPTIONS"
+                            ClientMenuSubPage.CHAT_SHORTCUTS -> "$clientBrand  ·  CHAT SHORTCUTS"
+                            ClientMenuSubPage.AIM -> "$clientBrand  ·  AIM"
+                            ClientMenuSubPage.PACKS -> "$clientBrand  ·  RESOURCE PACKS"
+                            ClientMenuSubPage.KEY_PROFILES -> "$clientBrand  ·  KEYBIND PROFILES"
+                            ClientMenuSubPage.TRANSFER -> "$clientBrand  ·  IMPORT / EXPORT"
+                            ClientMenuSubPage.GALLERY -> "$clientBrand  ·  SCREENSHOTS"
+                            ClientMenuSubPage.WORLD_SHARING -> "$clientBrand  ·  WORLD SHARING"
+                            ClientMenuSubPage.SOCIALS -> "$clientBrand  ·  CHATS"
+                            ClientMenuSubPage.MUSIC -> "$clientBrand  ·  MUSIC"
                         },
                         color = Color.White,
                         fontSize = 15.sp,
@@ -3460,7 +3461,7 @@ private fun OledAfkScreen(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = "SKY CLIENT · OLED AFK",
+                text = "${net.kdt.pojavlaunch.sky.SkyBrandConfig.current.clientName.uppercase()} · OLED AFK",
                 color = LiquidCrystalPalette.CrimsonPrimary.copy(alpha = 0.65f),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
@@ -3517,8 +3518,8 @@ private fun CrimsonBootSplash() {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_aerix_mark),
+                    net.kdt.pojavlaunch.sky.SkyBrandLogoImage(
+                        fallbackRes = R.drawable.ic_aerix_mark,
                         contentDescription = null,
                         modifier = Modifier
                             .size(44.dp)
@@ -3526,7 +3527,7 @@ private fun CrimsonBootSplash() {
                     )
                     Column {
                         Text(
-                            text = "SKY CLIENT",
+                            text = net.kdt.pojavlaunch.sky.SkyBrandConfig.current.clientName.uppercase(),
                             color = LiquidCrystalPalette.CrimsonGlow,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold

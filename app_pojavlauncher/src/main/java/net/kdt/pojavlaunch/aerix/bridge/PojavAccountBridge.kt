@@ -93,6 +93,9 @@ class AerixOwnedCape(
 
 object PojavAccountBridge : LoginListener {
     private const val WARDROBE_PREFS = "aerix_skin_wardrobe"
+    const val DEFAULT_MARUF_SKIN_ASSET = "skins/maruf_default.png"
+    const val DEFAULT_MARUF_SKIN_NAME = "MARUF_"
+    const val DEFAULT_MARUF_SKIN_ID = "maruf_default"
 
     var accounts by mutableStateOf<List<AerixAccount>>(emptyList())
         private set
@@ -581,32 +584,177 @@ object PojavAccountBridge : LoginListener {
         }.getOrDefault(rawBytes)
     }
 
+    /**
+     * Checks whether a square >=64x64 bitmap looks like an unpacked Minecraft skin texture sheet
+     * (unused top-middle regions (24..31, 0..7) and (32..39, 0..7) are transparent and the front
+     * face (8..15, 8..15) contains visible pixels).
+     */
+    private fun looksLikeMinecraftSkinSheet(bmp: Bitmap): Boolean {
+        val w = bmp.width
+        val h = bmp.height
+        if (w < 64 || w != h) return false
+        val scale = (w / 64).coerceAtLeast(1)
+        fun regionAllTransparent(sx: Int, sy: Int, rw: Int, rh: Int): Boolean {
+            for (y in sy * scale until minOf((sy + rh) * scale, h)) {
+                for (x in sx * scale until minOf((sx + rw) * scale, w)) {
+                    if (((bmp.getPixel(x, y) ushr 24) and 0xFF) > 10) return false
+                }
+            }
+            return true
+        }
+        fun regionHasOpaque(sx: Int, sy: Int, rw: Int, rh: Int): Boolean {
+            for (y in sy * scale until minOf((sy + rh) * scale, h)) {
+                for (x in sx * scale until minOf((sx + rw) * scale, w)) {
+                    if (((bmp.getPixel(x, y) ushr 24) and 0xFF) > 20) return true
+                }
+            }
+            return false
+        }
+        return regionAllTransparent(24, 0, 8, 8) &&
+            regionAllTransparent(32, 0, 8, 8) &&
+            regionHasOpaque(8, 8, 8, 8)
+    }
+
+    private fun isExplicitAvatarUrl(url: String?): Boolean {
+        if (url.isNullOrBlank()) return false
+        val lower = url.lowercase()
+        return lower.contains("/avatar/") ||
+            lower.contains("/avatars/") ||
+            lower.contains("/helm/") ||
+            lower.contains("/head/")
+    }
+
+    /** Loads a 2D pixel face preview directly from a bundled asset skin PNG (e.g. `skins/maruf_default.png`). */
+    fun loadAssetSkinFacePreview(context: Context, assetPath: String): ImageBitmap? = runCatching {
+        context.applicationContext.assets.open(assetPath).use { stream ->
+            val decoded = BitmapFactory.decodeStream(stream) ?: return@use null
+            val faceBmp = renderSkinFace(decoded) ?: decoded
+            val result = faceBmp.asImageBitmap()
+            if (faceBmp !== decoded) decoded.recycle()
+            result
+        }
+    }.getOrNull()
+
+    /** Equips a bundled asset skin PNG (always Classic/Wide when [isSlim] is false) without needing internet. */
+    fun equipAssetSkin(
+        context: Context,
+        account: AerixAccount,
+        assetPath: String,
+        skinName: String,
+        isSlim: Boolean = false,
+        presetId: String = DEFAULT_MARUF_SKIN_ID,
+        onDone: (Boolean) -> Unit = {}
+    ) {
+        val appCtx = context.applicationContext
+        PojavApplication.sExecutorService.execute {
+            val ok = runCatching {
+                val raw = appCtx.assets.open(assetPath).use { it.readBytes() }
+                val decoded = BitmapFactory.decodeByteArray(raw, 0, raw.size) ?: return@runCatching false
+                val normalized = normalizeSkinPng(decoded)
+                val (finalBytes, cleanBmp) = if (normalized != null) {
+                    decoded.recycle()
+                    normalized
+                } else {
+                    raw to decoded
+                }
+                try {
+                    val savedFile = File(skinsDirectory(), "$skinName.png")
+                    if (!savedFile.parentFile!!.exists()) savedFile.parentFile?.mkdirs()
+                    savedFile.writeBytes(finalBytes)
+                    applySkinBytesToAccount(appCtx, account.source, finalBytes, cleanBmp, presetId)
+                } finally {
+                    cleanBmp.recycle()
+                }
+                if (Accounts.getCurrent() == null || selectedIndex < 0) {
+                    Accounts.setCurrent(account.source)
+                }
+                true
+            }.getOrDefault(false)
+            Tools.runOnUiThread {
+                if (ok) {
+                    if (selectedIndex < 0 && accounts.contains(account)) {
+                        selectedIndex = accounts.indexOf(account)
+                    }
+                    setSlimModel(appCtx, account, isSlim)
+                    wardrobeRevision++
+                    reload()
+                    Toast.makeText(appCtx, "Equipped skin: $skinName", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(appCtx, "Unable to equip skin: $skinName", Toast.LENGTH_SHORT).show()
+                }
+                onDone(ok)
+            }
+        }
+    }
+
+    /** Downloads a cape PNG from [capeUrl] and equips it for [account] (offline/local sessions). */
+    fun equipCapeFromUrl(
+        context: Context,
+        account: AerixAccount,
+        capeName: String,
+        capeUrl: String,
+        onDone: (Boolean) -> Unit = {}
+    ) {
+        val appCtx = context.applicationContext
+        PojavApplication.sExecutorService.execute {
+            val ok = runCatching {
+                val bytes = downloadBytesFollowingRedirects(capeUrl) ?: return@runCatching false
+                if (bytes.size > 8 * 1024 * 1024) return@runCatching false
+                val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@runCatching false
+                val validCape = decoded.width in 22..1024 && decoded.height in 17..1024
+                decoded.recycle()
+                if (!validCape) return@runCatching false
+                val target = customCapeFile(account.source)
+                target.parentFile?.mkdirs()
+                target.writeBytes(bytes)
+                if (Accounts.getCurrent() == null || selectedIndex < 0) {
+                    Accounts.setCurrent(account.source)
+                }
+                true
+            }.getOrDefault(false)
+            Tools.runOnUiThread {
+                if (ok) {
+                    wardrobeRevision++
+                    reload()
+                    Toast.makeText(appCtx, "Equipped cape: $capeName", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(appCtx, "Unable to download cape: $capeName", Toast.LENGTH_SHORT).show()
+                }
+                onDone(ok)
+            }
+        }
+    }
+
     /** Loads or downloads a 2D pixel face preview for a SkinLibrary entry. */
     fun loadSkinFacePreview(
         cacheKey: String,
         localFile: File?,
-        avatarUrl: String?
+        avatarUrl: String?,
+        skinUrl: String? = null
     ): ImageBitmap? {
         if (localFile != null && localFile.isFile && localFile.length() > 0) {
             runCatching {
                 val decoded = BitmapFactory.decodeFile(localFile.absolutePath)
                 if (decoded != null) {
-                    val face = (renderSkinFace(decoded) ?: decoded).asImageBitmap()
-                    if (decoded.width > 16) decoded.recycle()
-                    return face
+                    val faceBmp = renderSkinFace(decoded) ?: decoded
+                    val img = faceBmp.asImageBitmap()
+                    if (faceBmp !== decoded) decoded.recycle()
+                    return img
                 }
             }
         }
         val safeKey = cacheKey.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val cacheFile = File(Tools.DIR_CACHE, "aerix-skinlib-face-$safeKey.png")
+        val urlTag = (avatarUrl ?: skinUrl).orEmpty().hashCode().toUInt().toString(16)
+        val cacheFile = File(Tools.DIR_CACHE, "aerix-skinlib-head-v2-${safeKey}_$urlTag.png")
         if (cacheFile.isFile && cacheFile.length() > 0) {
             runCatching { BitmapFactory.decodeFile(cacheFile.absolutePath)?.asImageBitmap() }
                 .getOrNull()
                 ?.let { return it }
         }
-        if (!avatarUrl.isNullOrBlank()) {
+        val fetchUrl = avatarUrl?.takeIf { it.isNotBlank() } ?: skinUrl?.takeIf { it.isNotBlank() }
+        if (!fetchUrl.isNullOrBlank()) {
             val bytes = runCatching {
-                val conn = (java.net.URL(avatarUrl).openConnection() as java.net.HttpURLConnection).apply {
+                val conn = (java.net.URL(fetchUrl).openConnection() as java.net.HttpURLConnection).apply {
                     connectTimeout = 6000
                     readTimeout = 6000
                     instanceFollowRedirects = true
@@ -623,7 +771,16 @@ object PojavAccountBridge : LoginListener {
             if (bytes != null && bytes.isNotEmpty()) {
                 val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 if (decoded != null) {
-                    val faceBmp = if (decoded.width >= 64 && decoded.height >= 32 && decoded.width != decoded.height) {
+                    val sameAsSkin = !skinUrl.isNullOrBlank() &&
+                        fetchUrl.substringBefore('?').equals(skinUrl.substringBefore('?'), ignoreCase = true)
+                    val shouldCropFace = when {
+                        decoded.width >= 64 && decoded.height >= 32 && decoded.width == decoded.height * 2 -> true
+                        decoded.width >= 64 && decoded.width == decoded.height -> {
+                            sameAsSkin || (!isExplicitAvatarUrl(fetchUrl) && looksLikeMinecraftSkinSheet(decoded))
+                        }
+                        else -> false
+                    }
+                    val faceBmp = if (shouldCropFace) {
                         renderSkinFace(decoded) ?: decoded
                     } else {
                         decoded
@@ -633,7 +790,9 @@ object PojavAccountBridge : LoginListener {
                             faceBmp.compress(Bitmap.CompressFormat.PNG, 100, out)
                         }
                     }
-                    return faceBmp.asImageBitmap()
+                    val result = faceBmp.asImageBitmap()
+                    if (faceBmp !== decoded) decoded.recycle()
+                    return result
                 }
             }
         }
@@ -1518,6 +1677,36 @@ object PojavAccountBridge : LoginListener {
         seedBuiltInPresetsIfNeeded(dir, cfg)
 
         val result = ArrayList<AerixSkinPreset>()
+        val seenFiles = HashSet<String>()
+        val seenSkinNames = HashSet<String>()
+        val seenSkinHashes = HashSet<String>()
+
+        // Default MARUF_ Classic skin always appears #1 at the top (unless hidden by admin).
+        val marufFile = File(dir, "$DEFAULT_MARUF_SKIN_NAME.png")
+        if (!cfg.isSkinHidden(DEFAULT_MARUF_SKIN_ID, DEFAULT_MARUF_SKIN_NAME, "maruf_")) {
+            if (!marufFile.isFile || marufFile.length() <= 0L) {
+                runCatching {
+                    context.assets.open(DEFAULT_MARUF_SKIN_ASSET).use { input ->
+                        FileOutputStream(marufFile).use { out -> input.copyTo(out) }
+                    }
+                }
+            }
+            if (marufFile.isFile && marufFile.length() > 0L) {
+                seenFiles.add(marufFile.name.lowercase())
+                seenSkinNames.add(DEFAULT_MARUF_SKIN_NAME.lowercase())
+                seenSkinNames.add(DEFAULT_MARUF_SKIN_ID.lowercase())
+                skinLibraryHash(marufFile)?.let { seenSkinHashes.add(it) }
+                result.add(
+                    AerixSkinPreset(
+                        id = DEFAULT_MARUF_SKIN_ID,
+                        name = DEFAULT_MARUF_SKIN_NAME,
+                        file = marufFile,
+                        preview = decodeBodyPreview(marufFile)
+                    )
+                )
+            }
+        }
+
         if (!cfg.isSkinHidden("default", "steve")) {
             val stevePreview = runCatching {
                 context.assets.open("steve.png").use { stream ->
@@ -1539,9 +1728,6 @@ object PojavAccountBridge : LoginListener {
             "Astrix" to "Astrix",
             "Pastel_Dream" to "Pastel Dream"
         )
-        val seenFiles = HashSet<String>()
-        val seenSkinNames = HashSet<String>()
-        val seenSkinHashes = HashSet<String>()
         for ((fileStem, label) in presetOrder) {
             val file = File(dir, "$fileStem.png")
             if (cfg.isSkinHidden(fileStem, label)) {

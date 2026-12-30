@@ -112,10 +112,21 @@ internal object LauncherUpdatePolicy {
     /** The asset names to look for, best first. Every release keeps a universal fallback. */
     fun candidateNames(version: String, noRuntime: Boolean, abi: String?): List<String> {
         val plain = version.removePrefix("v")
+        val unversioned = if (noRuntime) "sky launcher-noruntime" else "sky launcher"
+        val dotted = if (noRuntime) "sky.launcher-noruntime" else "sky.launcher"
+        val dashed = if (noRuntime) "sky-launcher-noruntime" else "sky-launcher"
         val base = if (noRuntime) "SKY-LAUNCHER-$plain-noruntime" else "SKY-LAUNCHER-$plain"
         val bare = if (noRuntime) "SKY-LAUNCHER-noruntime" else "SKY-LAUNCHER"
         return buildList {
-            if (abi != null) add("$base-$abi.apk")
+            if (abi != null) {
+                add("$unversioned-$abi.apk")
+                add("$dotted-$abi.apk")
+                add("$dashed-$abi.apk")
+                add("$base-$abi.apk")
+            }
+            add("$unversioned.apk")
+            add("$dotted.apk")
+            add("$dashed.apk")
             add("$base.apk")
             if (abi != null) add("$bare-$abi.apk")
             add("$bare.apk")

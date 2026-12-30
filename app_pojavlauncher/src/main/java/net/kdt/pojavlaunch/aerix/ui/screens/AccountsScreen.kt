@@ -156,6 +156,7 @@ fun AccountsScreen(activity: FragmentActivity) {
     var ownedCapeLoading by remember { mutableStateOf(false) }
     var ownedCapeError by remember { mutableStateOf<String?>(null) }
     var capeActionLoading by remember { mutableStateOf(false) }
+    var activeAccountsTab by remember { mutableStateOf("skins") }
 
     val skinFilePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -433,6 +434,18 @@ fun AccountsScreen(activity: FragmentActivity) {
                         AerixNav.navigate(LauncherSection.ADD_ACCOUNT)
                     }
                 )
+                MiraiTopAccountPill(
+                    text = "Skins",
+                    iconRes = R.drawable.aerix_ic_person_outlined,
+                    highlighted = activeAccountsTab == "skins",
+                    onClick = { activeAccountsTab = "skins" }
+                )
+                MiraiTopAccountPill(
+                    text = "Wardrobe",
+                    iconRes = R.drawable.aerix_ic_styler_outlined,
+                    highlighted = activeAccountsTab == "wardrobe",
+                    onClick = { activeAccountsTab = "wardrobe" }
+                )
             }
 
             // 2. Accounts list (Mirai AccountItem cards — Photo 6)
@@ -490,11 +503,18 @@ fun AccountsScreen(activity: FragmentActivity) {
                 }
             }
 
-            // 3. SkinLibraryPanel (Search skins from MC Skin... + 3-column skin grid — Photo 6)
-            MiraiSkinLibraryPanel(
-                activity = activity,
-                currentAccount = current ?: accounts.firstOrNull()
-            )
+            // 3. Skins Library OR Wardrobe (cosmetics/dresses for cracked & online users, synced from Admin)
+            if (activeAccountsTab == "wardrobe") {
+                SkyWardrobePanel(
+                    activity = activity,
+                    currentAccount = current ?: accounts.firstOrNull()
+                )
+            } else {
+                MiraiSkinLibraryPanel(
+                    activity = activity,
+                    currentAccount = current ?: accounts.firstOrNull()
+                )
+            }
         }
     }
 }
@@ -502,6 +522,7 @@ fun AccountsScreen(activity: FragmentActivity) {
 @Composable
 private fun MiraiTopAccountPill(
     text: String,
+    iconRes: Int = R.drawable.aerix_ic_add,
     highlighted: Boolean = false,
     onClick: () -> Unit
 ) {
@@ -521,7 +542,7 @@ private fun MiraiTopAccountPill(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
-                painter = painterResource(R.drawable.aerix_ic_add),
+                painter = painterResource(iconRes),
                 contentDescription = text,
                 tint = if (highlighted) accent else Color.White,
                 modifier = Modifier.size(16.dp)
@@ -646,7 +667,8 @@ private data class MiraiSkinLibraryEntry(
     val isSlim: Boolean,
     val avatarUrl: String?,
     val skinUrls: List<String>,
-    val localPreset: AerixSkinPreset? = null
+    val localPreset: AerixSkinPreset? = null,
+    val assetPath: String? = null
 )
 
 private val defaultMcSkinEntries = listOf(
@@ -777,6 +799,26 @@ private fun MiraiSkinLibraryPanel(
 
     val displayedEntries = remember(searchResults, localPresets, skyCfg.skins, skyCfg.hiddenSkinIds) {
         searchResults ?: buildList {
+            // Default MARUF_ Classic skin is always pinned #1 at the very top (unless hidden by admin).
+            if (!skyCfg.isSkinHidden(
+                    PojavAccountBridge.DEFAULT_MARUF_SKIN_ID,
+                    PojavAccountBridge.DEFAULT_MARUF_SKIN_NAME,
+                    "maruf_"
+                )
+            ) {
+                add(
+                    MiraiSkinLibraryEntry(
+                        id = PojavAccountBridge.DEFAULT_MARUF_SKIN_ID,
+                        name = PojavAccountBridge.DEFAULT_MARUF_SKIN_NAME,
+                        modelType = "Classic",
+                        isSlim = false,
+                        avatarUrl = null,
+                        skinUrls = emptyList(),
+                        assetPath = PojavAccountBridge.DEFAULT_MARUF_SKIN_ASSET
+                    )
+                )
+            }
+
             val adminEntries = skyCfg.skins.map { skin ->
                 MiraiSkinLibraryEntry(
                     id = "admin_${skin.id}",
@@ -791,7 +833,10 @@ private fun MiraiSkinLibraryPanel(
             addAll(adminEntries)
 
             val savedPresets = localPresets.filter {
-                it.file != null && !skyCfg.isSkinHidden(it.id, it.name)
+                it.file != null &&
+                    !it.id.equals(PojavAccountBridge.DEFAULT_MARUF_SKIN_ID, ignoreCase = true) &&
+                    !it.name.equals(PojavAccountBridge.DEFAULT_MARUF_SKIN_NAME, ignoreCase = true) &&
+                    !skyCfg.isSkinHidden(it.id, it.name)
             }
             val savedNames = savedPresets.map { it.name.trim().lowercase() }.toSet()
             addAll(
@@ -906,11 +951,21 @@ private fun MiraiSkinLibraryPanel(
                 ) {
                     rowItems.forEach { entry ->
                         MiraiSkinLibraryCard(
+                            activity = activity,
                             entry = entry,
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 if (currentAccount == null) {
                                     Toast.makeText(activity, "Add or select an account first", Toast.LENGTH_SHORT).show()
+                                } else if (entry.assetPath != null) {
+                                    PojavAccountBridge.equipAssetSkin(
+                                        context = activity,
+                                        account = currentAccount,
+                                        assetPath = entry.assetPath,
+                                        skinName = entry.name,
+                                        isSlim = entry.isSlim,
+                                        presetId = entry.id
+                                    )
                                 } else if (entry.localPreset != null) {
                                     PojavAccountBridge.equipSkinPreset(activity, currentAccount, entry.localPreset)
                                 } else {
@@ -944,19 +999,29 @@ private fun MiraiSkinLibraryPanel(
 
 @Composable
 private fun MiraiSkinLibraryCard(
+    activity: FragmentActivity,
     entry: MiraiSkinLibraryEntry,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    var faceBitmap by remember(entry.id) { mutableStateOf<ImageBitmap?>(null) }
+    val fileStamp = entry.localPreset?.file?.lastModified() ?: 0L
+    val primarySkinUrl = entry.skinUrls.firstOrNull()
+    var faceBitmap by remember(entry.id, entry.avatarUrl, primarySkinUrl, entry.assetPath, fileStamp) {
+        mutableStateOf<ImageBitmap?>(null)
+    }
 
-    LaunchedEffect(entry.id) {
+    LaunchedEffect(entry.id, entry.avatarUrl, primarySkinUrl, entry.assetPath, fileStamp) {
         faceBitmap = withContext(Dispatchers.IO) {
-            PojavAccountBridge.loadSkinFacePreview(
-                cacheKey = entry.id,
-                localFile = entry.localPreset?.file,
-                avatarUrl = entry.avatarUrl ?: entry.skinUrls.firstOrNull()
-            )
+            if (entry.assetPath != null) {
+                PojavAccountBridge.loadAssetSkinFacePreview(activity, entry.assetPath)
+            } else {
+                PojavAccountBridge.loadSkinFacePreview(
+                    cacheKey = entry.id,
+                    localFile = entry.localPreset?.file,
+                    avatarUrl = entry.avatarUrl ?: primarySkinUrl,
+                    skinUrl = primarySkinUrl
+                )
+            }
         }
     }
 
@@ -993,6 +1058,323 @@ private fun MiraiSkinLibraryCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = AerixSurface.textSecondary,
                     maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SkyWardrobePanel(
+    activity: FragmentActivity,
+    currentAccount: AerixAccount?
+) {
+    val accent = AerixThemeManager.currentAccent()
+    val skyCfg = net.kdt.pojavlaunch.sky.SkyBrandConfig.current
+    val configRev = net.kdt.pojavlaunch.sky.SkyBrandConfig.configRevision
+    val prefs = remember { activity.getSharedPreferences("aerix_wardrobe_cosmetics", Context.MODE_PRIVATE) }
+    var selectedCategory by remember { mutableStateOf("all") }
+    var selectedCosmeticIds by remember(currentAccount?.key) {
+        val key = "equipped_${currentAccount?.key ?: "default"}"
+        mutableStateOf(prefs.getStringSet(key, emptySet())?.toSet() ?: emptySet())
+    }
+
+    val enabledItems = remember(skyCfg.wardrobeItems, configRev) {
+        skyCfg.wardrobeItems.filter { it.enabled }
+    }
+    val categories = remember(enabledItems) {
+        val cats = enabledItems.map { it.category.lowercase() }.distinct()
+        listOf("all") + cats
+    }
+    val visibleItems = remember(enabledItems, selectedCategory) {
+        if (selectedCategory == "all") enabledItems
+        else enabledItems.filter { it.category.equals(selectedCategory, ignoreCase = true) }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Wardrobe & Cosmetics",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = Color.White
+                )
+                Text(
+                    text = "Dresses, outfits, hats, wings & capes for cracked & online users",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.65f)
+                )
+            }
+            if (skyCfg.wardrobeComingSoon || enabledItems.isEmpty()) {
+                Surface(
+                    shape = CircleShape,
+                    color = accent.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.55f))
+                ) {
+                    Text(
+                        text = "COMING SOON",
+                        color = accent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.6.sp,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+
+        if (enabledItems.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = AerixSurface.panelRaised.copy(alpha = 0.42f),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(accent.copy(alpha = 0.14f))
+                            .border(1.dp, accent.copy(alpha = 0.55f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.aerix_ic_styler_outlined),
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    Text(
+                        text = "Wardrobe — Coming Soon",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                        color = Color.White
+                    )
+                    Text(
+                        text = "Cracked & offline users will soon be able to wear dresses, outfits, hats, wings, capes and other cosmetics right here.\nOnce added from the Admin Panel, items appear automatically.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.72f),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("Dresses", "Hats & Crowns", "Wings", "Capes", "Accessories").forEach { tag ->
+                            Surface(
+                                shape = CircleShape,
+                                color = Color(0xFF0E1621),
+                                border = BorderStroke(1.dp, AerixSurface.borderSoft)
+                            ) {
+                                Text(
+                                    text = tag,
+                                    color = Color.White.copy(alpha = 0.8f),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                categories.forEach { cat ->
+                    val label = if (cat == "all") "All" else cat.replaceFirstChar { it.uppercase() }
+                    val selected = selectedCategory.equals(cat, ignoreCase = true)
+                    Surface(
+                        shape = CircleShape,
+                        color = if (selected) accent.copy(alpha = 0.22f) else AerixSurface.panelRaised.copy(alpha = 0.5f),
+                        border = BorderStroke(1.dp, if (selected) accent else AerixSurface.borderSoft),
+                        onClick = { selectedCategory = cat }
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (selected) accent else Color.White.copy(alpha = 0.85f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                visibleItems.chunked(3).forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowItems.forEach { item ->
+                            val isSelected = item.id in selectedCosmeticIds
+                            SkyWardrobeItemCard(
+                                activity = activity,
+                                item = item,
+                                selected = isSelected,
+                                accent = accent,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    if (item.comingSoon) {
+                                        Toast.makeText(activity, "${item.name} — Coming soon!", Toast.LENGTH_SHORT).show()
+                                        return@SkyWardrobeItemCard
+                                    }
+                                    if (currentAccount == null) {
+                                        Toast.makeText(activity, "Add or select an account first", Toast.LENGTH_SHORT).show()
+                                        return@SkyWardrobeItemCard
+                                    }
+                                    if (item.crackedOnly && currentAccount.authType == AuthType.MICROSOFT) {
+                                        Toast.makeText(activity, "This cosmetic is for cracked / offline accounts.", Toast.LENGTH_SHORT).show()
+                                        return@SkyWardrobeItemCard
+                                    }
+                                    val cat = item.category.lowercase()
+                                    when {
+                                        cat == "cape" && item.textureUrl.isNotBlank() -> {
+                                            PojavAccountBridge.equipCapeFromUrl(
+                                                context = activity,
+                                                account = currentAccount,
+                                                capeName = item.name,
+                                                capeUrl = item.textureUrl
+                                            )
+                                        }
+                                        (cat == "dress" || cat == "outfit" || cat == "skin") && item.textureUrl.isNotBlank() -> {
+                                            PojavAccountBridge.equipOnlineSkin(
+                                                context = activity,
+                                                account = currentAccount,
+                                                skinName = item.name,
+                                                candidateUrls = listOf(item.textureUrl),
+                                                isSlim = item.isSlim
+                                            )
+                                        }
+                                        else -> {
+                                            val key = "equipped_${currentAccount.key}"
+                                            val next = if (isSelected) selectedCosmeticIds - item.id else selectedCosmeticIds + item.id
+                                            selectedCosmeticIds = next
+                                            prefs.edit().putStringSet(key, next).apply()
+                                            Toast.makeText(
+                                                activity,
+                                                if (isSelected) "Removed ${item.name}" else "Selected ${item.name}",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                        repeat(3 - rowItems.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SkyWardrobeItemCard(
+    activity: FragmentActivity,
+    item: net.kdt.pojavlaunch.sky.SkyWardrobeItem,
+    selected: Boolean,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val previewUrl = item.iconUrl.ifBlank { item.textureUrl }
+    var thumbBitmap by remember(item.id, previewUrl) { mutableStateOf<ImageBitmap?>(null) }
+
+    LaunchedEffect(item.id, previewUrl) {
+        if (previewUrl.isBlank()) {
+            thumbBitmap = null
+            return@LaunchedEffect
+        }
+        thumbBitmap = withContext(Dispatchers.IO) {
+            val isSkinCategory = item.category.equals("dress", true) ||
+                item.category.equals("outfit", true) ||
+                item.category.equals("skin", true)
+            if (isSkinCategory) {
+                PojavAccountBridge.loadSkinFacePreview(
+                    cacheKey = "wd_${item.id}",
+                    localFile = null,
+                    avatarUrl = previewUrl,
+                    skinUrl = item.textureUrl.ifBlank { null }
+                )
+            } else {
+                net.kdt.pojavlaunch.sky.SkyBrandConfig.loadCachedBitmap(
+                    activity,
+                    previewUrl,
+                    "wardrobe_${item.id}",
+                    256
+                )?.let { bmp -> runCatching { bmp.asImageBitmap() }.getOrNull() }
+            }
+        }
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) accent.copy(alpha = 0.14f) else AerixSurface.panelRaised.copy(alpha = 0.42f),
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else AerixSpacing.hairline,
+            color = if (selected) accent else AerixSurface.borderSoft
+        ),
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(all = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            AerixImageWell(
+                image = thumbBitmap,
+                fallback = R.drawable.aerix_ic_styler_outlined,
+                size = 38.dp,
+                radius = 8.dp
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.name,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = when {
+                        item.comingSoon -> "Coming soon"
+                        item.crackedOnly -> "${item.category.replaceFirstChar { it.uppercase() }} · Cracked"
+                        else -> item.category.replaceFirstChar { it.uppercase() }
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (item.comingSoon) accent else AerixSurface.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

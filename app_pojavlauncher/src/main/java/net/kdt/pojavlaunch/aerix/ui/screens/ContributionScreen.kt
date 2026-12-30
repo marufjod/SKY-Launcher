@@ -141,8 +141,8 @@ fun ContributionScreen(onOpen: (ContributionMember) -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(AerixSpacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.sky_app_logo),
+                    net.kdt.pojavlaunch.sky.SkyBrandLogoImage(
+                        fallbackRes = R.drawable.sky_app_logo,
                         contentDescription = cfg.launcherName,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier

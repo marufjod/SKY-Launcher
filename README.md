@@ -15,8 +15,8 @@
 ## How to Install & Play
 
 1. **Download the APK** from the [Latest Release](https://github.com/marufjod/SKY-Launcher/releases/latest):
-   - **`SKY-LAUNCHER-1.0.0.apk`** — Recommended (includes Java 8 runtime)
-   - **`SKY-LAUNCHER-1.0.0-noruntime.apk`** — Smaller download (without bundled runtime)
+   - **`sky launcher.apk`** — Recommended (includes Java 8 runtime)
+   - **`sky launcher-noruntime.apk`** — Smaller download (without bundled runtime)
 2. **Install the APK** on your Android phone (allow *"Install from this source"* if Android asks).
 3. **Open SKY LAUNCHER**, sign in with your **Microsoft** account (or create an **Offline** profile), pick a Minecraft version, and tap **Play**!
 

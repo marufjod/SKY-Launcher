@@ -60,7 +60,11 @@ fun AboutScreen(activity: FragmentActivity) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AerixSpacing.lg)
                 ) {
-                    Image(painter = painterResource(R.drawable.sky_app_logo), contentDescription = cfg.launcherName, modifier = Modifier.size(72.dp))
+                    net.kdt.pojavlaunch.sky.SkyBrandLogoImage(
+                        fallbackRes = R.drawable.sky_app_logo,
+                        contentDescription = cfg.launcherName,
+                        modifier = Modifier.size(72.dp)
+                    )
                     Column {
                         Text(text = cfg.launcherName, color = AerixSurface.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
                         Text(text = stringResource(R.string.aerix_about_version, BuildConfig.VERSION_NAME), color = AerixSurface.textSecondary, fontSize = 12.sp)

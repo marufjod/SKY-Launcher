@@ -1668,6 +1668,7 @@ private fun AboutInfoTabContent(activity: FragmentActivity) {
                     AboutRowCard(
                             iconRes = R.drawable.ic_aerix_mark,
                             iconTint = Color.Unspecified,
+                            useBrandLogo = true,
                             title = cfg.launcherName,
                             subtitle = "Launcher Version: ${BuildConfig.VERSION_NAME}",
                             actions = {
@@ -1721,6 +1722,7 @@ private fun AboutRowCard(
     iconTint: Color,
     title: String,
     subtitle: String,
+    useBrandLogo: Boolean = false,
     actions: @Composable () -> Unit
 ) {
     Surface(
@@ -1736,7 +1738,15 @@ private fun AboutRowCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AerixSpacing.md)
         ) {
-            if (iconTint == Color.Unspecified) {
+            if (useBrandLogo) {
+                net.kdt.pojavlaunch.sky.SkyBrandLogoImage(
+                    fallbackRes = iconRes,
+                    contentDescription = title,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(AerixRadii.controlSmall))
+                )
+            } else if (iconTint == Color.Unspecified) {
                 Image(
                     painter = painterResource(iconRes),
                     contentDescription = null,

@@ -140,8 +140,8 @@ private fun RemoteClientsListScreen(activity: FragmentActivity) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Image(
-                            painter = painterResource(R.drawable.sky_app_logo),
+                        net.kdt.pojavlaunch.sky.SkyBrandLogoImage(
+                            fallbackRes = R.drawable.sky_app_logo,
                             contentDescription = null,
                             modifier = Modifier
                                 .size(64.dp)
@@ -249,8 +249,8 @@ private fun RemoteClientCard(
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                Image(
-                    painter = painterResource(R.drawable.sky_app_logo),
+                net.kdt.pojavlaunch.sky.SkyBrandLogoImage(
+                    fallbackRes = R.drawable.sky_app_logo,
                     contentDescription = client.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()

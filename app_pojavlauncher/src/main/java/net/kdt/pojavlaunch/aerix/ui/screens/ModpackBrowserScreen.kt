@@ -250,15 +250,15 @@ fun ModpackBrowserScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(AerixSpacing.sm)
                     ) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_aerix_mark),
+                        net.kdt.pojavlaunch.sky.SkyBrandLogoImage(
+                            fallbackRes = R.drawable.ic_aerix_mark,
                             contentDescription = null,
                             modifier = Modifier.size(32.dp)
                         )
                         if (wideBrand) {
                             Column {
                                 Text(
-                                    text = "SKY LAUNCHER",
+                                    text = net.kdt.pojavlaunch.sky.SkyBrandConfig.current.launcherName,
                                     color = AerixSurface.textPrimary,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.ExtraBold

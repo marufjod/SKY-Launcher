@@ -353,7 +353,7 @@ private fun ModpackFolders(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(
-                    "SKY LAUNCHER",
+                    net.kdt.pojavlaunch.sky.SkyBrandConfig.current.launcherName,
                     color = accent,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold

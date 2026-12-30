@@ -360,7 +360,12 @@ class AerixIntroController(
 
         val logoSize = if (style == "minimal_bar") dp(92) else dp(132)
         val logoView = ImageView(activity).apply {
-            setImageResource(R.drawable.sky_app_logo)
+            val customLogo = SkyBrandConfig.loadCachedAppLogoBitmap(activity, 512)
+            if (customLogo != null && !customLogo.isRecycled) {
+                setImageBitmap(customLogo)
+            } else {
+                setImageResource(R.drawable.sky_app_logo)
+            }
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
         centerStack.addView(logoView, LinearLayout.LayoutParams(logoSize, logoSize))

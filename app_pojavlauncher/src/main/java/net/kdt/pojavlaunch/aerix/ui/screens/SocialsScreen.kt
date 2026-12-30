@@ -685,16 +685,15 @@ private fun SocialSignIn(activity: FragmentActivity) {
                             .liquidGlass(RoundedCornerShape(AerixRadii.control), tint = accent, strength = 0.7f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_aerix_mark),
+                        net.kdt.pojavlaunch.sky.SkyBrandLogoImage(
+                            fallbackRes = R.drawable.ic_aerix_mark,
                             contentDescription = null,
-                            tint = Color.Unspecified,
                             modifier = Modifier.size(24.dp)
                         )
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "SKY Social",
+                        "${net.kdt.pojavlaunch.sky.SkyBrandConfig.current.shortName} Social",
                         fontSize = 19.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = AerixSurface.textPrimary

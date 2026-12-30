@@ -416,7 +416,21 @@ public class LauncherActivity extends BaseActivity {
         // The game activity is a separate process and may have changed Client settings.
         net.kdt.pojavlaunch.aerix.client.AerixClientStore.INSTANCE.reload(getApplicationContext());
         net.kdt.pojavlaunch.sky.SkyBrandConfig.syncIfStale(getApplicationContext());
+        applyDynamicTaskBranding();
         InstanceInstaller.postInstallCheck(this);
+    }
+
+    private void applyDynamicTaskBranding() {
+        try {
+            String name = net.kdt.pojavlaunch.sky.SkyBrandConfig.INSTANCE.getCurrent().getLauncherName();
+            android.graphics.Bitmap logo = net.kdt.pojavlaunch.sky.SkyBrandConfig.loadCachedAppLogoBitmap(getApplicationContext(), 256);
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                setTaskDescription(new android.app.ActivityManager.TaskDescription(name, logo));
+            } else {
+                //noinspection deprecation
+                setTaskDescription(new android.app.ActivityManager.TaskDescription(name, logo));
+            }
+        } catch (Throwable ignored) {}
     }
 
     private void showFnIntroSplash() {

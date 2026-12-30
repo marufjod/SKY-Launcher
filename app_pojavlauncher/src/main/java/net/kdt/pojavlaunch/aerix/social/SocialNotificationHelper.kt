@@ -129,7 +129,7 @@ object SocialNotificationHelper {
 
         return NotificationCompat.Builder(context, CHANNEL_BG_SYNC)
             .setSmallIcon(R.drawable.sky_home_logo)
-            .setContentTitle("SKY LAUNCHER Socials connected")
+            .setContentTitle("${net.kdt.pojavlaunch.sky.SkyBrandConfig.current.launcherName} Socials connected")
             .setContentText("Listening for friend & party messages")
             .setContentIntent(contentPi)
             .setPriority(NotificationCompat.PRIORITY_MIN)

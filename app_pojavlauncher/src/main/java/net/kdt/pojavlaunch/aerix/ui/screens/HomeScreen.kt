@@ -313,8 +313,8 @@ private fun SkyHomeDashboard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                Image(
-                    painter = painterResource(R.drawable.sky_home_logo),
+                net.kdt.pojavlaunch.sky.SkyBrandLogoImage(
+                    fallbackRes = R.drawable.sky_home_logo,
                     contentDescription = cfg.launcherName,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(36.dp)
@@ -685,8 +685,8 @@ private fun HomeCharacterStage(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Image(
-                painter = painterResource(R.drawable.sky_home_logo),
+            net.kdt.pojavlaunch.sky.SkyBrandLogoImage(
+                fallbackRes = R.drawable.sky_home_logo,
                 contentDescription = net.kdt.pojavlaunch.sky.SkyBrandConfig.current.launcherName,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(34.dp)

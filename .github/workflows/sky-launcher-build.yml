@@ -73,7 +73,7 @@ jobs:
             tail -80 /tmp/gradle-full.log
             exit 1
           fi
-          cp app_pojavlauncher/build/outputs/apk/full/debug/app_pojavlauncher-full-debug.apk "out/SKY-LAUNCHER-${{ steps.ver.outputs.version }}.apk"
+          cp app_pojavlauncher/build/outputs/apk/full/debug/app_pojavlauncher-full-debug.apk "out/sky launcher.apk"
 
       - name: Build SKY LAUNCHER (No Runtime APK)
         run: |
@@ -83,30 +83,29 @@ jobs:
             tail -80 /tmp/gradle-noruntime.log
             exit 1
           fi
-          cp app_pojavlauncher/build/outputs/apk/noruntime/debug/app_pojavlauncher-noruntime-debug.apk "out/SKY-LAUNCHER-${{ steps.ver.outputs.version }}-noruntime.apk"
+          cp app_pojavlauncher/build/outputs/apk/noruntime/debug/app_pojavlauncher-noruntime-debug.apk "out/sky launcher-noruntime.apk"
 
       - name: Upload Actions Artifacts (backup)
         uses: actions/upload-artifact@v4
         with:
-          name: SKY-LAUNCHER-${{ steps.ver.outputs.version }}-apks
+          name: sky-launcher-apks
           path: out/*.apk
 
       - name: Publish GitHub Release
         env:
           TAG: ${{ steps.ver.outputs.tag }}
-          VERSION: ${{ steps.ver.outputs.version }}
-          DISPLAY_VER: ${{ steps.ver.outputs.display }}
         run: |
           set -euo pipefail
-          FULL_APK="out/SKY-LAUNCHER-${VERSION}.apk"
-          NORUNTIME_APK="out/SKY-LAUNCHER-${VERSION}-noruntime.apk"
+          FULL_APK="out/sky launcher.apk"
+          NORUNTIME_APK="out/sky launcher-noruntime.apk"
           cat > release-notes.md << EOF
-          # SKY LAUNCHER ${DISPLAY_VER}
+          # SKY LAUNCHER
 
           Play **Minecraft: Java Edition** on Android with a clean Sky Cyan (\`#15dbed\`) interface.
 
           ## What's Inside
-          - **Microsoft & Offline Accounts** with custom skins and capes
+          - **Microsoft & Offline Accounts** with custom skins, default **MARUF_** Classic skin, and capes
+          - **Wardrobe & Cosmetics** (Coming Soon — managed live from Admin Panel)
           - **Themes & HD Wallpapers** with smooth animations
           - **YouTube Music, YouTube, SoundCloud & Local Music** player
           - **Multiplayer Server List** with live ping and quick join
@@ -114,21 +113,21 @@ jobs:
           - **One-Tap Client Installs** & built-in update checker
 
           ## How to Install
-          1. Download **\`SKY-LAUNCHER-${VERSION}.apk\`** below (recommended).
+          1. Download **\`sky launcher.apk\`** below (recommended).
           2. Install it on your Android device and allow *"Install from this source"* if prompted.
           3. Open the app, sign in, pick a version, and tap **Play**!
 
           ## Downloads
-          - **\`SKY-LAUNCHER-${VERSION}.apk\`** — Recommended (includes Java 8 runtime)
-          - **\`SKY-LAUNCHER-${VERSION}-noruntime.apk\`** — Smaller APK without bundled runtime
+          - **\`sky launcher.apk\`** — Recommended (includes Java 8 runtime)
+          - **\`sky launcher-noruntime.apk\`** — Smaller APK without bundled runtime
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$FULL_APK" "$NORUNTIME_APK" --clobber
-            gh release edit "$TAG" --title "SKY LAUNCHER ${DISPLAY_VER}" --notes-file release-notes.md --latest
+            gh release edit "$TAG" --title "SKY LAUNCHER" --notes-file release-notes.md --latest
           else
             gh release create "$TAG" "$FULL_APK" "$NORUNTIME_APK" \
-              --title "SKY LAUNCHER ${DISPLAY_VER}" \
+              --title "SKY LAUNCHER" \
               --notes-file release-notes.md \
               --latest
           fi

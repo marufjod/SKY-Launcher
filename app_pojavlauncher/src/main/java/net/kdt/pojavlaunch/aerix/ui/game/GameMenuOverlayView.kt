@@ -82,7 +82,8 @@ class GameMenuOverlayView @JvmOverloads constructor(
         val version = runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull()
-        if (version.isNullOrEmpty()) "SKY LAUNCHER" else "SKY LAUNCHER · $version"
+        val appName = net.kdt.pojavlaunch.sky.SkyBrandConfig.current.launcherName
+        if (version.isNullOrEmpty()) appName else "$appName · $version"
     }
 
     init {
