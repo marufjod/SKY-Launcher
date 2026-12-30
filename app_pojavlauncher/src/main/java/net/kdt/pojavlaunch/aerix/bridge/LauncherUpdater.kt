@@ -61,7 +61,7 @@ internal object LauncherUpdater {
                 ) {
                     val fileName = remoteUrl.substringBefore('?').substringAfterLast('/')
                         .takeIf { it.endsWith(".apk", ignoreCase = true) }
-                        ?: "sky launcher.apk"
+                        ?: "SKY-LAUNCHER-${remoteVersion.major}.${remoteVersion.minor}.${remoteVersion.patch}.apk"
                     LauncherRelease(
                         tag = "v${remoteVersion.major}.${remoteVersion.minor}.${remoteVersion.patch}",
                         version = remoteVersion,
